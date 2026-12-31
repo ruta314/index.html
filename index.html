@@ -1,0 +1,3701 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1412">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="雀録">
+  <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f3d2e'/%3E%3Crect x='6' y='6' width='88' height='88' rx='18' fill='none' stroke='%2334d399' stroke-width='4'/%3E%3Ctext x='50' y='68' font-size='54' font-weight='bold' text-anchor='middle' fill='%23ffffff' font-family='sans-serif'%3E%E9%9B%80%3C/text%3E%3C/svg%3E">
+  <link id="apple-touch-icon" rel="apple-touch-icon">
+  <link id="app-manifest" rel="manifest">
+  <title>麻雀成績集計アプリ | 雀録</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            felt: {
+              900: '#0a1f18',
+              800: '#0f2d23',
+              700: '#164032',
+              600: '#1f5744',
+              500: '#2d7a60',
+            },
+            gold: {
+              400: '#e5c158',
+              500: '#d4af37',
+              600: '#b59224',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      background-color: #0b1412;
+      color: #e2e8f0;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    /* iOS Safariでフォーカス時の自動ズームを防止 */
+    input, select, textarea {
+      font-size: 16px;
+    }
+    @media (min-width: 640px) {
+      input, select, textarea {
+        font-size: 14px;
+      }
+    }
+    .tab-active-desktop {
+      background: linear-gradient(135deg, #164032 0%, #0f2d23 100%);
+      border-color: #2d7a60;
+      color: #f8fafc;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .tab-active-mobile {
+      color: #34d399;
+    }
+    .tab-active-mobile .nav-indicator {
+      opacity: 1;
+      transform: scaleX(1);
+    }
+    .card-surface {
+      background-color: #111d1a;
+      border: 1px solid #1e332d;
+    }
+    .input-surface {
+      background-color: #0b1412;
+      border: 1px solid #233b34;
+      color: #f1f5f9;
+    }
+    .input-surface:focus {
+      outline: none;
+      border-color: #34d399;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.18);
+    }
+    .safe-top {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+    input[type="date"] {
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+    @keyframes slideUp {
+      from { transform: translate(-50%, 16px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .toast-enter {
+      animation: slideUp 0.22s ease-out forwards;
+    }
+    .keypad-active-input {
+      border-color: #34d399 !important;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.35) !important;
+      background-color: #0e221b !important;
+    }
+  </style>
+</head>
+<body class="min-h-[100dvh] flex flex-col font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 pb-24 sm:pb-8">
+
+  <!-- ヘッダー -->
+  <header class="sticky top-0 z-30 bg-[#0b1412]/92 backdrop-blur-md border-b border-emerald-900/60 safe-top">
+    <div class="max-w-5xl mx-auto px-3.5 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-lg bg-gradient-to-br from-emerald-600 to-emerald-900 border border-emerald-400/40 flex items-center justify-center shadow-lg">
+          <span class="text-white font-bold text-base sm:text-lg leading-none">雀</span>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-100 leading-tight flex items-center gap-1.5">
+            <span>雀録</span>
+            <span class="text-[11px] font-normal text-emerald-400">麻雀成績集計</span>
+          </h1>
+          <p class="text-[11px] text-slate-400 truncate" id="header-rule-badge">26,000持 / 28,000返 | ウマ 20-10</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="btn-open-tools" class="h-7 px-2.5 rounded-full text-[11px] font-semibold bg-emerald-900/75 hover:bg-emerald-800/85 text-emerald-200 border border-emerald-600/60 active:scale-95 transition-all flex items-center gap-1">
+          <span>⚡</span>
+          <span>逆転/点数表</span>
+        </button>
+        <span id="match-count-badge" class="text-xs bg-emerald-950/90 text-emerald-300 border border-emerald-800/70 px-2.5 py-1 rounded-full font-semibold">
+          0戦
+        </span>
+      </div>
+    </div>
+
+    <!-- PC・タブレット用 上部ナビゲーションタブ -->
+    <nav class="hidden sm:block max-w-5xl mx-auto px-3 pb-2.5 pt-1">
+      <div class="grid grid-cols-4 gap-2 bg-[#080f0d] p-1 rounded-xl border border-emerald-950">
+        <button type="button" data-tab="input" class="tab-btn-desktop tab-active-desktop flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-sm font-medium border border-transparent transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          <span>対局入力</span>
+        </button>
+        <button type="button" data-tab="stats" class="tab-btn-desktop flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-200 border border-transparent transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span>成績・順位</span>
+        </button>
+        <button type="button" data-tab="history" class="tab-btn-desktop flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-200 border border-transparent transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>対局履歴</span>
+        </button>
+        <button type="button" data-tab="rules" class="tab-btn-desktop flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-200 border border-transparent transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>ルール設定</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-5 space-y-4">
+
+    <!-- ==================== 1. 対局入力タブ ==================== -->
+    <section id="tab-input" class="tab-panel space-y-4">
+      <div class="card-surface rounded-2xl p-3.5 sm:p-5 shadow-xl">
+        <!-- 編集中バナー -->
+        <div id="edit-mode-banner" class="hidden mb-3.5 p-3 rounded-xl bg-amber-950/60 border border-amber-500/60 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs sm:text-sm text-amber-200 font-semibold">
+            <span>✏️</span>
+            <span id="edit-mode-label">対局データを編集中</span>
+          </div>
+          <button type="button" id="btn-cancel-edit" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-200 hover:bg-slate-700 active:scale-95 transition-all">
+            キャンセル
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-emerald-900/50">
+          <h2 id="input-section-title" class="text-base sm:text-lg font-bold text-slate-100 flex items-center gap-2">
+            <span class="w-1.5 h-5 bg-emerald-400 rounded-full"></span>
+            新規対局の記録
+          </h2>
+          <div id="input-rule-summary" class="text-[11px] sm:text-xs text-emerald-300 bg-emerald-950/60 px-2.5 py-1 rounded-lg border border-emerald-800/50">
+            <!-- JS更新 -->
+          </div>
+        </div>
+
+        <!-- 日付・形式 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3.5">
+          <div class="min-w-0">
+            <label for="match-date" class="block text-xs font-medium text-slate-400 mb-1.5">対局日</label>
+            <input type="date" id="match-date" class="input-surface w-full h-11 rounded-xl px-3">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1.5">対局形式</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-format="東風戦" class="format-toggle h-11 rounded-xl text-sm font-semibold border transition-all active:scale-[0.98]">東風戦</button>
+              <button type="button" data-format="半荘戦" class="format-toggle h-11 rounded-xl text-sm font-semibold border transition-all active:scale-[0.98]">半荘戦</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 入力サポートバー -->
+        <div class="mt-3.5 flex flex-wrap items-center gap-1.5 bg-[#0a1412] p-2 rounded-xl border border-emerald-900/50">
+          <button type="button" id="btn-toggle-short-mode" class="flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-[11px] font-semibold border border-emerald-900/70 bg-[#0f1c19] text-slate-300 active:scale-95 transition-all">
+            <span id="short-mode-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+            <span id="short-mode-label">下2桁省略: OFF</span>
+          </button>
+          <button type="button" id="btn-toggle-autofill" class="flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-[11px] font-semibold border border-emerald-900/70 bg-[#0f1c19] text-slate-300 active:scale-95 transition-all">
+            <span id="autofill-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="autofill-label">自動補完: ON</span>
+          </button>
+          <button type="button" id="btn-toggle-keypad" class="flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-[11px] font-semibold border border-emerald-900/70 bg-[#0f1c19] text-slate-300 active:scale-95 transition-all">
+            <span id="keypad-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="keypad-label">専用テンキー: ON</span>
+          </button>
+          <button type="button" id="btn-toggle-badges" class="flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-[11px] font-semibold border border-emerald-900/70 bg-[#0f1c19] text-slate-300 active:scale-95 transition-all">
+            <span id="badges-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+            <span id="badges-label">焼鳥/役満: 隠す</span>
+          </button>
+          <button type="button" id="btn-shuffle-seats" class="ml-auto flex items-center gap-1 h-8 px-2.5 rounded-lg text-[11px] font-semibold bg-emerald-950/90 text-emerald-300 border border-emerald-700/60 hover:bg-emerald-900/60 active:scale-95 transition-all">
+            <span>🎲</span>
+            <span>席順シャッフル</span>
+          </button>
+        </div>
+
+        <!-- 合計点数チェックバー（スティッキー固定） -->
+        <div id="score-check-bar" class="sticky top-[58px] sm:top-[112px] z-20 mt-3 p-3 rounded-xl border backdrop-blur-md shadow-lg flex items-center justify-between gap-2 text-xs sm:text-sm transition-colors">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="score-check-icon" class="text-base shrink-0">⚠️</span>
+            <span id="score-check-text" class="font-medium truncate">合計点数を確認中...</span>
+          </div>
+          <div class="font-mono font-bold shrink-0" id="score-check-diff">差額: 0</div>
+        </div>
+
+        <!-- プレイヤー分のスコア入力 -->
+        <div class="mt-3.5 space-y-2.5" id="player-inputs-container">
+          <!-- JS生成 -->
+        </div>
+
+        <!-- ひとことメモ -->
+        <div class="mt-3.5">
+          <label for="match-memo" class="block text-xs font-medium text-slate-400 mb-1">ひとことメモ（任意）</label>
+          <input type="text" id="match-memo" maxlength="100" placeholder="例：オーラス大逆転！ / 国士無双ツモ" class="input-surface w-full h-10 rounded-xl px-3 text-sm">
+        </div>
+
+        <!-- 詳細スタッツ入力（折りたたみ） -->
+        <div class="mt-4 border border-emerald-900/60 rounded-xl overflow-hidden bg-[#0c1614]">
+          <button type="button" id="toggle-detail-stats" class="w-full px-3.5 py-3.5 flex items-center justify-between text-xs sm:text-sm font-medium text-slate-300 hover:bg-emerald-950/40 active:bg-emerald-950/60 transition-colors">
+            <span class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              <span>詳細スタッツを入力（和了・放銃率）</span>
+            </span>
+            <svg id="detail-stats-arrow" class="w-4 h-4 text-slate-400 transition-transform shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="detail-stats-panel" class="hidden px-3.5 pb-4 pt-2 border-t border-emerald-900/40 space-y-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <label for="match-hands" class="text-xs text-slate-400 whitespace-nowrap">この対局の総局数:</label>
+              <input type="number" inputmode="numeric" id="match-hands" min="0" placeholder="例: 4" class="input-surface w-24 h-10 rounded-lg px-2.5 font-mono text-center">
+              <span class="text-[11px] text-slate-500">※空欄なら集計対象外</span>
+            </div>
+            <div id="detail-stats-rows" class="space-y-2">
+              <!-- JS生成 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- リアルタイム計算プレビュー -->
+        <div class="mt-4 bg-[#0a1412] rounded-xl p-3 sm:p-3.5 border border-emerald-900/60">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold text-emerald-300 tracking-wider">計算プレビュー</h3>
+            <span class="text-[11px] text-slate-500">素点 + ウマ/オカ</span>
+          </div>
+          <div id="preview-list" class="divide-y divide-emerald-950/80">
+            <!-- JS生成 -->
+          </div>
+        </div>
+
+        <!-- 登録ボタン -->
+        <div class="mt-4 flex flex-col-reverse sm:flex-row gap-2.5">
+          <button type="button" id="btn-fill-even" class="h-12 sm:w-auto px-4 rounded-xl border border-emerald-800/70 text-emerald-300 hover:bg-emerald-950/60 active:scale-[0.98] text-sm font-medium transition-all">
+            持ち点にリセット
+          </button>
+          <button type="button" id="btn-save-match" class="flex-1 h-12 px-6 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold text-base shadow-lg shadow-emerald-950/50 transition-all active:scale-[0.98]">
+            対局結果を登録する
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 成績・ランキングタブ ==================== -->
+    <section id="tab-stats" class="tab-panel hidden space-y-4">
+      <!-- フィルター -->
+      <div class="card-surface rounded-2xl p-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="grid grid-cols-4 sm:flex flex-1 sm:flex-none gap-1 bg-[#0a1412] p-1 rounded-xl border border-emerald-950">
+            <button type="button" data-filter="all" class="stats-filter-btn py-2 sm:px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-emerald-800 text-white">すべて</button>
+            <button type="button" data-filter="東風戦" class="stats-filter-btn py-2 sm:px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-slate-200">東風戦</button>
+            <button type="button" data-filter="半荘戦" class="stats-filter-btn py-2 sm:px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-slate-200">半荘戦</button>
+            <button type="button" data-filter="3人戦" class="stats-filter-btn py-2 sm:px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-slate-200">3人戦</button>
+          </div>
+          <div class="text-xs text-slate-400 px-1" id="stats-summary-label">集計対象: 0戦</div>
+        </div>
+        <div class="flex items-center gap-2 pt-1 border-t border-emerald-900/40">
+          <label for="stats-date-filter" class="text-xs text-slate-400 shrink-0 flex items-center gap-1">
+            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span>期間:</span>
+          </label>
+          <select id="stats-date-filter" class="input-surface flex-1 h-10 rounded-xl px-2.5 text-sm">
+            <option value="all">全期間（すべての日）</option>
+          </select>
+          <button type="button" id="btn-reset-date-filter" class="hidden h-10 px-3 rounded-xl text-xs font-medium bg-emerald-950/80 text-emerald-300 border border-emerald-800/60 active:scale-95 transition-all shrink-0">
+            全期間
+          </button>
+        </div>
+        <!-- シェア機能 -->
+        <div class="grid grid-cols-2 gap-2 pt-1 border-t border-emerald-900/40">
+          <button type="button" id="btn-copy-line-summary" class="h-10 rounded-xl text-xs sm:text-sm font-semibold bg-[#06c755]/15 hover:bg-[#06c755]/25 text-[#4ade80] border border-[#06c755]/40 active:scale-95 transition-all flex items-center justify-center gap-1.5">
+            <span>📋</span>
+            <span>LINE用コピー</span>
+          </button>
+          <button type="button" id="btn-generate-card" class="h-10 rounded-xl text-xs sm:text-sm font-semibold bg-amber-950/60 hover:bg-amber-900/60 text-amber-300 border border-amber-600/50 active:scale-95 transition-all flex items-center justify-center gap-1.5">
+            <span>🖼️</span>
+            <span>結果画像を保存</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 成績サブタブ -->
+      <div class="grid grid-cols-3 gap-1.5 bg-[#0a1412] p-1 rounded-xl border border-emerald-900/60">
+        <button type="button" data-subtab="overview" class="stats-subtab-btn py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-emerald-800 text-white shadow">
+          📊 総合
+        </button>
+        <button type="button" data-subtab="player" class="stats-subtab-btn py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-slate-200">
+          🎯 個人・雀風
+        </button>
+        <button type="button" data-subtab="records" class="stats-subtab-btn py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-slate-200">
+          🏆 記録・日別
+        </button>
+      </div>
+
+      <!-- サブタブ1：総合 -->
+      <div id="stats-sub-overview" class="stats-sub-panel space-y-4">
+        <!-- 総合成績ランキング -->
+        <div class="card-surface rounded-2xl p-3.5 sm:p-5 overflow-hidden">
+          <h2 class="text-base font-bold text-slate-100 mb-3 flex items-center gap-2">
+            <span class="w-1.5 h-5 bg-gold-500 rounded-full"></span>
+            総合成績ランキング
+          </h2>
+          <div id="ranking-cards-mobile" class="sm:hidden space-y-2.5"></div>
+          <div class="hidden sm:block overflow-x-auto -mx-2 px-2">
+            <table class="w-full text-sm text-left whitespace-nowrap">
+              <thead>
+                <tr class="text-slate-400 border-b border-emerald-900/60">
+                  <th class="py-2 pr-2">順位</th>
+                  <th class="py-2 px-2">プレイヤー</th>
+                  <th class="py-2 px-2 text-right">対局</th>
+                  <th class="py-2 px-2 text-right font-bold">累計pt</th>
+                  <th class="py-2 px-2 text-right" id="th-rate-col">換算</th>
+                  <th class="py-2 px-2 text-right">平均順位</th>
+                  <th class="py-2 px-2 text-right">トップ率</th>
+                  <th class="py-2 px-2 text-right">連対率</th>
+                  <th class="py-2 px-2 text-right">ラス回避</th>
+                  <th class="py-2 px-2 text-right">平均得点</th>
+                  <th class="py-2 px-2 text-right">和了率</th>
+                  <th class="py-2 px-2 text-right">放銃率</th>
+                  <th class="py-2 pl-2 text-right">リーチ率</th>
+                </tr>
+              </thead>
+              <tbody id="ranking-tbody" class="divide-y divide-emerald-950/80"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 累計ポイント推移グラフ -->
+        <div class="card-surface rounded-2xl p-3.5 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-base font-bold text-slate-100 flex items-center gap-2">
+              <span class="w-1.5 h-5 bg-emerald-400 rounded-full"></span>
+              累計ポイント推移
+            </h2>
+            <div class="flex items-center gap-1 bg-[#0a1412] p-0.5 rounded-lg border border-emerald-950 shrink-0">
+              <button type="button" data-chart-mode="match" class="chart-mode-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-800 text-white transition-all">1戦ごと</button>
+              <button type="button" data-chart-mode="daily" class="chart-mode-btn px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition-all">1日ごと</button>
+            </div>
+          </div>
+          <div class="relative w-full h-60 sm:h-80">
+            <canvas id="points-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- 順位分布チャート -->
+        <div class="card-surface rounded-2xl p-3.5 sm:p-5">
+          <h2 class="text-base font-bold text-slate-100 mb-3 flex items-center gap-2">
+            <span class="w-1.5 h-5 bg-sky-400 rounded-full"></span>
+            順位分布（1着〜4着）
+          </h2>
+          <div class="flex flex-wrap gap-3 text-xs text-slate-300 mb-3.5">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400"></span>1着</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-400"></span>2着</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-sky-400"></span>3着</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-400"></span>4着</span>
+          </div>
+          <div id="rank-distribution-container" class="space-y-3.5"></div>
+        </div>
+      </div>
+
+      <!-- サブタブ2：個人・雀風 -->
+      <div id="stats-sub-player" class="stats-sub-panel hidden space-y-4">
+        <div class="card-surface rounded-2xl p-3.5 sm:p-5 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-bold text-slate-100 flex items-center gap-2">
+              <span class="w-1.5 h-5 bg-teal-400 rounded-full"></span>
+              雀風診断＆詳細スタッツ
+            </h2>
+            <select id="detail-player-select" class="input-surface h-9 rounded-xl px-2.5 text-xs sm:text-sm min-w-[140px]"></select>
+          </div>
+
+          <div id="radar-section" class="bg-[#0b1412] rounded-xl p-3 border border-emerald-900/50 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+            <div class="space-y-2">
+              <div class="text-[11px] text-slate-400">雀風タイプ診断</div>
+              <div id="player-title-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-600/60 text-emerald-200 font-bold text-sm"></div>
+              <p id="player-title-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+              <div id="radar-score-pills" class="grid grid-cols-5 gap-1 pt-1 text-center"></div>
+            </div>
+            <div class="relative w-full h-52 sm:h-56">
+              <canvas id="style-radar-chart"></canvas>
+            </div>
+          </div>
+
+          <div id="detailed-player-stats" class="space-y-3"></div>
+        </div>
+
+        <div class="card-surface rounded-2xl p-3.5 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-bold text-slate-100 flex items-center gap-2">
+              <span class="w-1.5 h-5 bg-rose-400 rounded-full"></span>
+              直接対決・ライバル相性
+            </h2>
+            <span class="text-[11px] text-slate-400">選択プレイヤー視点の勝敗</span>
+          </div>
+          <div id="rivalry-container" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- サブタブ3：記録・日別 -->
+      <div id="stats-sub-records" class="stats-sub-panel hidden space-y-4">
+        <div class="card-surface rounded-2xl p-3.5 sm:p-5 space-y-4">
+          <h2 class="text-base font-bold text-slate-100 flex items-center gap-2">
+            <span class="w-1.5 h-5 bg-amber-400 rounded-full"></span>
+            記録・タイトル＆殿堂入り
+          </h2>
+          <div id="records-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          <div class="pt-3 border-t border-emerald-900/50 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                <span>🀄</span>
+                <span>役満・三倍満 殿堂入り</span>
+              </h3>
+              <span id="hof-count" class="text-[11px] text-slate-400 font-mono">0件</span>
+            </div>
+            <div id="hall-of-fame-list" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <div class="card-surface rounded-2xl p-3.5 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-base font-bold text-slate-100 flex items-center gap-2">
+              <span class="w-1.5 h-5 bg-purple-400 rounded-full"></span>
+              日別成績一覧
+            </h2>
+            <span class="text-[11px] text-slate-400">タップでその日の詳細を表示</span>
+          </div>
+          <div id="daily-summary-container" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 対局履歴タブ ==================== -->
+    <section id="tab-history" class="tab-panel hidden space-y-4">
+      <div class="card-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-100">対局履歴一覧</h2>
+          <p class="text-xs text-slate-400 mt-0.5">JSON出力/読込で機種変更や友達とのデータ共有ができます</p>
+        </div>
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+          <button type="button" id="btn-export-csv" class="h-10 sm:px-3.5 rounded-xl text-xs font-medium bg-emerald-950/80 text-emerald-300 border border-emerald-800/70 hover:bg-emerald-900/60 active:scale-95 transition-all">CSV出力</button>
+          <button type="button" id="btn-export-json" class="h-10 sm:px-3.5 rounded-xl text-xs font-medium bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 active:scale-95 transition-all">JSON出力</button>
+          <button type="button" id="btn-import-json" class="h-10 sm:px-3.5 rounded-xl text-xs font-medium bg-sky-950/70 text-sky-300 border border-sky-800/70 hover:bg-sky-900/60 active:scale-95 transition-all">JSON読込</button>
+          <button type="button" id="btn-clear-all" class="h-10 sm:px-3.5 rounded-xl text-xs font-medium bg-rose-950/60 text-rose-300 border border-rose-800/60 hover:bg-rose-900/60 active:scale-95 transition-all">全削除</button>
+          <input type="file" id="input-import-json" accept=".json,application/json" class="hidden">
+        </div>
+
+        <!-- 履歴絞り込み -->
+        <div class="pt-2.5 border-t border-emerald-900/40 space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <select id="history-filter-month" class="input-surface h-9 rounded-xl px-2.5 text-xs">
+              <option value="all">すべての月</option>
+            </select>
+            <select id="history-filter-player" class="input-surface h-9 rounded-xl px-2.5 text-xs">
+              <option value="all">すべてのプレイヤー</option>
+            </select>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btn-history-bighand" class="h-8 px-2.5 rounded-lg text-[11px] font-semibold border border-emerald-900/70 bg-[#0b1412] text-slate-300 active:scale-95 transition-all">
+                🀄 役満/三倍満のみ
+              </button>
+              <button type="button" id="btn-history-compact" class="h-8 px-2.5 rounded-lg text-[11px] font-semibold border border-emerald-900/70 bg-[#0b1412] text-slate-300 active:scale-95 transition-all">
+                コンパクト表示
+              </button>
+            </div>
+            <span id="history-filter-count" class="text-[11px] text-slate-400 font-mono">0件</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="history-list" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== 4. ルール設定タブ ==================== -->
+    <section id="tab-rules" class="tab-panel hidden space-y-4">
+      <div class="card-surface rounded-2xl p-3.5 sm:p-5">
+        <h2 class="text-base font-bold text-slate-100 mb-3 flex items-center gap-2">
+          <span class="w-1.5 h-5 bg-emerald-400 rounded-full"></span>
+          ルールプリセット（4人麻雀・3人麻雀）
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="preset-buttons"></div>
+      </div>
+
+      <div class="card-surface rounded-2xl p-3.5 sm:p-5 space-y-4">
+        <h2 class="text-base font-bold text-slate-100 flex items-center gap-2">
+          <span class="w-1.5 h-5 bg-gold-500 rounded-full"></span>
+          カスタムルール設定
+        </h2>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="rule-player-count" class="block text-xs text-slate-400 mb-1">人数モード</label>
+            <select id="rule-player-count" class="input-surface w-full h-11 rounded-xl px-2.5">
+              <option value="4">4人麻雀（ヨンマ）</option>
+              <option value="3">3人麻雀（サンマ）</option>
+            </select>
+          </div>
+          <div>
+            <label for="rule-start-score" class="block text-xs text-slate-400 mb-1">持ち点</label>
+            <input type="number" inputmode="numeric" id="rule-start-score" step="100" class="input-surface w-full h-11 rounded-xl px-3 font-mono">
+          </div>
+          <div>
+            <label for="rule-return-score" class="block text-xs text-slate-400 mb-1">返し点（原点）</label>
+            <input type="number" inputmode="numeric" id="rule-return-score" step="100" class="input-surface w-full h-11 rounded-xl px-3 font-mono">
+          </div>
+          <div>
+            <label for="rule-default-format" class="block text-xs text-slate-400 mb-1">デフォルト形式</label>
+            <select id="rule-default-format" class="input-surface w-full h-11 rounded-xl px-2.5">
+              <option value="東風戦">東風戦</option>
+              <option value="半荘戦">半荘戦</option>
+            </select>
+          </div>
+          <div>
+            <label for="rule-tie-breaker" class="block text-xs text-slate-400 mb-1">同点時の処理</label>
+            <select id="rule-tie-breaker" class="input-surface w-full h-11 rounded-xl px-2.5">
+              <option value="seat">上家取り</option>
+              <option value="split">分け（折半）</option>
+            </select>
+          </div>
+          <div>
+            <label for="rule-rate" class="block text-xs text-slate-400 mb-1">スコア換算レート (1pt)</label>
+            <input type="number" inputmode="numeric" id="rule-rate" min="0" step="10" placeholder="0で非表示" class="input-surface w-full h-11 rounded-xl px-3 font-mono">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="rule-rate-unit" class="block text-xs text-slate-400 mb-1">換算スコアの単位（例: P / G / 点）</label>
+            <input type="text" id="rule-rate-unit" maxlength="6" placeholder="例: P" class="input-surface w-full h-10 rounded-xl px-3 text-sm">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">ウマ設定（pt）</label>
+          <div class="grid grid-cols-4 gap-2">
+            <div>
+              <span class="block text-[11px] text-amber-400 mb-1 text-center font-medium">1着</span>
+              <input type="number" inputmode="numeric" id="rule-uma-0" step="1" class="input-surface w-full h-11 rounded-xl px-2 font-mono text-center">
+            </div>
+            <div>
+              <span class="block text-[11px] text-emerald-400 mb-1 text-center font-medium">2着</span>
+              <input type="number" inputmode="numeric" id="rule-uma-1" step="1" class="input-surface w-full h-11 rounded-xl px-2 font-mono text-center">
+            </div>
+            <div>
+              <span class="block text-[11px] text-sky-400 mb-1 text-center font-medium">3着</span>
+              <input type="number" inputmode="numeric" id="rule-uma-2" step="1" class="input-surface w-full h-11 rounded-xl px-2 font-mono text-center">
+            </div>
+            <div id="rule-uma-3-wrap">
+              <span class="block text-[11px] text-rose-400 mb-1 text-center font-medium">4着</span>
+              <input type="number" inputmode="numeric" id="rule-uma-3" step="1" class="input-surface w-full h-11 rounded-xl px-2 font-mono text-center">
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-2" id="oka-calc-info">オカは自動計算されます。</p>
+        </div>
+
+        <button type="button" id="btn-save-rule" class="w-full sm:w-auto h-12 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-semibold text-sm transition-all">
+          ルール設定を保存する
+        </button>
+      </div>
+
+      <!-- プレイヤー管理 -->
+      <div class="card-surface rounded-2xl p-3.5 sm:p-5 space-y-3.5">
+        <h2 class="text-base font-bold text-slate-100 flex items-center gap-2">
+          <span class="w-1.5 h-5 bg-sky-400 rounded-full"></span>
+          プレイヤー管理
+        </h2>
+        <div class="flex gap-2">
+          <input type="text" id="new-player-name" placeholder="新しいプレイヤー名" class="input-surface flex-1 h-11 rounded-xl px-3">
+          <button type="button" id="btn-add-player" class="h-11 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-sm font-semibold whitespace-nowrap transition-all">
+            追加
+          </button>
+        </div>
+        <div id="player-manage-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- スマホ用 固定ボトムナビゲーション -->
+  <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-[#091210]/95 backdrop-blur-lg border-t border-emerald-900/70 safe-bottom shadow-[0_-4px_20px_rgba(0,0,0,0.45)]">
+    <div class="grid grid-cols-4 h-16">
+      <button type="button" data-tab="input" class="tab-btn-mobile tab-active-mobile relative flex flex-col items-center justify-center gap-1 text-slate-400 transition-colors">
+        <span class="nav-indicator absolute top-0 inset-x-4 h-0.5 bg-emerald-400 rounded-b-full opacity-0 scale-x-0 transition-all"></span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        <span class="text-[11px] font-semibold">入力</span>
+      </button>
+      <button type="button" data-tab="stats" class="tab-btn-mobile relative flex flex-col items-center justify-center gap-1 text-slate-400 transition-colors">
+        <span class="nav-indicator absolute top-0 inset-x-4 h-0.5 bg-emerald-400 rounded-b-full opacity-0 scale-x-0 transition-all"></span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span class="text-[11px] font-semibold">成績</span>
+      </button>
+      <button type="button" data-tab="history" class="tab-btn-mobile relative flex flex-col items-center justify-center gap-1 text-slate-400 transition-colors">
+        <span class="nav-indicator absolute top-0 inset-x-4 h-0.5 bg-emerald-400 rounded-b-full opacity-0 scale-x-0 transition-all"></span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[11px] font-semibold">履歴</span>
+      </button>
+      <button type="button" data-tab="rules" class="tab-btn-mobile relative flex flex-col items-center justify-center gap-1 text-slate-400 transition-colors">
+        <span class="nav-indicator absolute top-0 inset-x-4 h-0.5 bg-emerald-400 rounded-b-full opacity-0 scale-x-0 transition-all"></span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="text-[11px] font-semibold">設定</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- カスタム確認モーダル -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="card-surface rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold text-slate-100">確認</h3>
+      <p id="confirm-message" class="text-sm text-slate-300 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" id="confirm-cancel" class="h-11 rounded-xl text-sm font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 active:scale-95 transition-all">キャンセル</button>
+        <button type="button" id="confirm-ok" class="h-11 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-500 active:scale-95 transition-all">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- プレイヤー名一括リネームモーダル -->
+  <div id="rename-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="card-surface rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h3 class="text-base font-bold text-slate-100 flex items-center gap-2">
+        <span>✏️</span>
+        <span>プレイヤー名の一括変更</span>
+      </h3>
+      <p id="rename-old-label" class="text-xs text-slate-300 leading-relaxed"></p>
+      <div>
+        <label for="rename-input" class="block text-xs text-slate-400 mb-1.5">新しいプレイヤー名</label>
+        <input type="text" id="rename-input" maxlength="20" class="input-surface w-full h-11 rounded-xl px-3">
+      </div>
+      <p class="text-[11px] text-emerald-300/90 bg-emerald-950/50 border border-emerald-900/60 rounded-xl px-3 py-2">
+        ※過去の対局履歴・成績・殿堂入りもすべて新しい名前に自動で書き換わります。
+      </p>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" id="rename-cancel" class="h-11 rounded-xl text-sm font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 active:scale-95 transition-all">キャンセル</button>
+        <button type="button" id="rename-ok" class="h-11 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition-all">変更する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JSON読込モード選択モーダル（合体 / 上書き） -->
+  <div id="json-import-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="card-surface rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h3 class="text-base font-bold text-slate-100 flex items-center gap-2">
+        <span>📂</span>
+        <span>JSONデータの読み込み方法</span>
+      </h3>
+      <div id="json-import-summary" class="text-xs text-slate-300 bg-[#0b1412] border border-emerald-950 rounded-xl p-3 space-y-1.5 leading-relaxed"></div>
+      <div class="space-y-2">
+        <button type="button" id="json-import-merge" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-bold text-sm transition-all text-left flex items-center justify-between">
+          <div>
+            <div>🤝 今のデータと合体（マージ）</div>
+            <div class="text-[11px] font-normal text-emerald-100/90 mt-0.5">重複を除いて新しい対局だけを追加</div>
+          </div>
+          <span class="text-base">›</span>
+        </button>
+        <button type="button" id="json-import-overwrite" class="w-full py-3 px-4 rounded-xl bg-rose-950/70 hover:bg-rose-900/70 border border-rose-700/60 active:scale-[0.98] text-rose-200 font-bold text-sm transition-all text-left flex items-center justify-between">
+          <div>
+            <div>♻️ すべて上書き（置き換え）</div>
+            <div class="text-[11px] font-normal text-rose-300/80 mt-0.5">現在のデータをファイル内容で置換</div>
+          </div>
+          <span class="text-base">›</span>
+        </button>
+        <button type="button" id="json-import-cancel" class="w-full h-10 rounded-xl text-sm font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 active:scale-95 transition-all">
+          キャンセル
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- リザルト画像プレビューモーダル -->
+  <div id="result-card-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="card-surface rounded-2xl max-w-md w-full p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm sm:text-base font-bold text-slate-100">🖼️ 結果シェア画像</h3>
+        <button type="button" id="result-card-close" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center active:scale-95">✕</button>
+      </div>
+      <div class="rounded-xl overflow-hidden border border-emerald-900/60 bg-[#071410]">
+        <img id="result-card-preview" alt="結果画像プレビュー" class="w-full h-auto block">
+      </div>
+      <p class="text-[11px] text-slate-400 text-center">iPhoneでは画像を長押ししても「写真に保存」できます</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="result-card-cancel" class="h-11 rounded-xl text-sm font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 active:scale-95 transition-all">閉じる</button>
+        <button type="button" id="result-card-download" class="h-11 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition-all">画像を保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 実戦アシストツールモーダル（逆転チェッカー & 点数早見表） -->
+  <div id="tools-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm sm:p-4">
+    <div class="card-surface rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden safe-bottom">
+      <div class="px-4 py-3 border-b border-emerald-900/60 flex items-center justify-between gap-2 bg-[#0c1714]">
+        <div class="flex items-center gap-1.5 bg-[#070e0c] p-1 rounded-xl border border-emerald-950 flex-1">
+          <button type="button" data-tool-tab="comeback" class="tool-tab-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-emerald-800 text-white transition-all">⚡ 逆転チェッカー</button>
+          <button type="button" data-tool-tab="scoretable" class="tool-tab-btn flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-slate-200 transition-all">📋 点数早見表</button>
+        </div>
+        <button type="button" id="btn-close-tools" class="w-8 h-8 rounded-lg bg-slate-800/80 text-slate-300 hover:text-white flex items-center justify-center shrink-0 active:scale-95">✕</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto flex-1 space-y-4">
+        <!-- パネル1：オーラス逆転条件チェッカー -->
+        <div id="tool-panel-comeback" class="space-y-3.5">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <div class="text-[11px] text-slate-400 mb-1">自分の立場</div>
+              <div class="grid grid-cols-2 gap-1 bg-[#08100e] p-1 rounded-xl border border-emerald-950">
+                <button type="button" data-cb-self="ko" class="cb-self-btn py-1.5 rounded-lg text-xs font-bold bg-emerald-800 text-white">子</button>
+                <button type="button" data-cb-self="oya" class="cb-self-btn py-1.5 rounded-lg text-xs font-bold text-slate-400">親</button>
+              </div>
+            </div>
+            <div id="cb-target-wrap">
+              <div class="text-[11px] text-slate-400 mb-1">相手の立場</div>
+              <div class="grid grid-cols-2 gap-1 bg-[#08100e] p-1 rounded-xl border border-emerald-950">
+                <button type="button" data-cb-target="ko" class="cb-target-btn py-1.5 rounded-lg text-xs font-bold bg-emerald-800 text-white">子</button>
+                <button type="button" data-cb-target="oya" class="cb-target-btn py-1.5 rounded-lg text-xs font-bold text-slate-400">親</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-[#0b1412] rounded-xl p-3 border border-emerald-900/50 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="cb-diff-input" class="text-xs font-semibold text-slate-300">相手との点差（負けている点数）</label>
+              <button type="button" id="cb-tie-toggle" class="text-[11px] px-2 py-0.5 rounded-md border border-emerald-800/70 bg-emerald-950/70 text-emerald-300 font-medium shrink-0">同点では逆転不可</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="relative flex-1">
+                <input type="number" inputmode="numeric" id="cb-diff-input" step="100" min="0" value="5200" class="input-surface w-full h-11 rounded-xl pl-3 pr-9 font-mono font-bold text-right text-lg">
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">点</span>
+              </div>
+              <button type="button" id="cb-diff-clear" class="h-11 px-3 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold active:scale-95">0</button>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 pt-0.5 font-mono">
+              <button type="button" data-add="-1000" class="cb-quick-diff h-8 rounded-lg bg-[#11211c] text-rose-300 text-xs font-bold border border-emerald-950 active:scale-95">-1000</button>
+              <button type="button" data-add="1000" class="cb-quick-diff h-8 rounded-lg bg-[#11211c] text-emerald-300 text-xs font-bold border border-emerald-950 active:scale-95">+1000</button>
+              <button type="button" data-add="3000" class="cb-quick-diff h-8 rounded-lg bg-[#11211c] text-emerald-300 text-xs font-bold border border-emerald-950 active:scale-95">+3000</button>
+              <button type="button" data-add="5000" class="cb-quick-diff h-8 rounded-lg bg-[#11211c] text-emerald-300 text-xs font-bold border border-emerald-950 active:scale-95">+5000</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-[#0b1412] rounded-xl p-2.5 border border-emerald-950 flex items-center justify-between">
+              <span class="text-xs text-slate-300 font-medium">本場</span>
+              <div class="flex items-center gap-2">
+                <button type="button" id="cb-honba-minus" class="w-7 h-7 rounded-lg bg-slate-800 text-slate-200 font-bold active:scale-95">-</button>
+                <span id="cb-honba-val" class="font-mono font-bold text-sm text-emerald-300 w-5 text-center">0</span>
+                <button type="button" id="cb-honba-plus" class="w-7 h-7 rounded-lg bg-slate-800 text-slate-200 font-bold active:scale-95">+</button>
+              </div>
+            </div>
+            <div class="bg-[#0b1412] rounded-xl p-2.5 border border-emerald-950 flex items-center justify-between">
+              <span class="text-xs text-slate-300 font-medium">供託</span>
+              <div class="flex items-center gap-2">
+                <button type="button" id="cb-kyotaku-minus" class="w-7 h-7 rounded-lg bg-slate-800 text-slate-200 font-bold active:scale-95">-</button>
+                <span id="cb-kyotaku-val" class="font-mono font-bold text-sm text-amber-300 w-5 text-center">0</span>
+                <button type="button" id="cb-kyotaku-plus" class="w-7 h-7 rounded-lg bg-slate-800 text-slate-200 font-bold active:scale-95">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="cb-results" class="space-y-2"></div>
+          <p class="text-[10px] text-slate-500 text-center">※4人麻雀基準・標準打点で逆転に必要な最低条件を表示します</p>
+        </div>
+
+        <!-- パネル2：点数早見表 -->
+        <div id="tool-panel-scoretable" class="hidden space-y-3">
+          <div class="grid grid-cols-2 gap-1.5 bg-[#08100e] p-1 rounded-xl border border-emerald-950">
+            <button type="button" data-st-role="ko" class="st-role-btn py-2 rounded-lg text-xs font-bold bg-emerald-800 text-white">子の点数表</button>
+            <button type="button" data-st-role="oya" class="st-role-btn py-2 rounded-lg text-xs font-bold text-slate-400">親の点数表</button>
+          </div>
+          <div id="st-mangan-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5"></div>
+          <div class="bg-[#0b1412] rounded-xl border border-emerald-950 overflow-hidden">
+            <div class="px-3 py-1.5 bg-emerald-950/50 border-b border-emerald-900/50 flex items-center justify-between text-[11px] text-slate-400">
+              <span>符 ＼ 翻</span>
+              <span>上段: ロン / 下段: ツモ</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-center font-mono text-[11px]">
+                <thead>
+                  <tr class="text-emerald-300 border-b border-emerald-900/50 bg-[#0d1815]">
+                    <th class="py-1.5 px-2 text-left font-sans">符</th>
+                    <th class="py-1.5 px-1.5">1翻</th>
+                    <th class="py-1.5 px-1.5">2翻</th>
+                    <th class="py-1.5 px-1.5">3翻</th>
+                    <th class="py-1.5 px-1.5">4翻</th>
+                  </tr>
+                </thead>
+                <tbody id="st-tbody" class="divide-y divide-emerald-950/80"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast-container" class="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 items-center w-max max-w-[90vw]"></div>
+
+  <!-- 登録直後アクションバー -->
+  <div id="post-save-bar" class="hidden fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[94vw] max-w-md bg-[#0e221b]/95 backdrop-blur-md border border-emerald-500/60 rounded-2xl p-3 shadow-2xl">
+    <div class="flex items-center justify-between gap-2">
+      <div class="text-xs sm:text-sm font-bold text-emerald-200 truncate" id="post-save-message">✅ 対局を登録しました</div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="btn-post-copy-line" class="h-8 px-2.5 rounded-lg text-xs font-bold bg-[#06c755]/20 text-[#4ade80] border border-[#06c755]/50 active:scale-95 transition-all">📋 LINE</button>
+        <button type="button" id="btn-post-undo" class="h-8 px-2.5 rounded-lg text-xs font-bold bg-amber-950/80 text-amber-300 border border-amber-600/60 active:scale-95 transition-all">↩️ 戻す</button>
+        <button type="button" id="btn-post-close" class="h-8 w-7 rounded-lg text-xs text-slate-400 hover:text-slate-200">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 麻雀専用カスタムテンキー -->
+  <div id="custom-keypad" class="hidden fixed inset-x-0 bottom-0 z-50 bg-[#08120f]/98 backdrop-blur-xl border-t border-emerald-700/70 shadow-[0_-8px_30px_rgba(0,0,0,0.65)] safe-bottom">
+    <div class="max-w-md mx-auto p-3 space-y-2">
+      <div class="flex items-center justify-between gap-2 px-1">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="keypad-seat-badge" class="px-2 py-0.5 rounded bg-emerald-900/80 text-emerald-200 text-xs font-bold shrink-0">東</span>
+          <span id="keypad-player-name" class="text-xs font-semibold text-slate-200 truncate">プレイヤーA</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="keypad-diff-badge" class="text-xs font-mono font-bold text-amber-300">差額 0</span>
+          <button type="button" id="keypad-close" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs font-semibold active:scale-95">完了</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5 font-mono">
+        <button type="button" data-key="7" class="kp-btn h-12 rounded-xl bg-[#11211c] hover:bg-[#172d26] active:scale-95 text-lg font-bold text-slate-100 border border-emerald-900/60">7</button>
+        <button type="button" data-key="8" class="kp-btn h-12 rounded-xl bg-[#11211c] hover:bg-[#172d26] active:scale-95 text-lg font-bold text-slate-100 border border-emerald-900/60">8</button>
+        <button type="button" data-key="9" class="kp-btn h-12 rounded-xl bg-[#11211c] hover:bg-[#172d26] active:scale-95 text-lg font-bold text-slate-100 border border-emerald-900/60">9</button>
+        <button type="button" data-key="BS" class="kp-btn h-12 rounded-xl bg-rose-950/60 active:scale-95 text-base font-bold text-rose-200 border border-rose-900/60">⌫</button>
+
+        <button type="button" data-key="4" class="kp-btn h-12 rounded-xl bg-[#11211c] hover:bg-[#172d26] active:scale-95 text-lg font-bold text-slate-100 border border-emerald-900/60">4</button>
+        <button type="button" data-key="5" class="kp-btn h-12 rounded-xl bg-[#11211c] hover:bg-[#172d26] active:scale-95 text-lg font-bold text-slate-100 border border-emerald-900/60">5</button>
+        <button type="button" data-key="6" class="kp-btn h-12 rounded-xl bg-[#11211c] hover:bg-[#172d26] active:scale-95 text-lg font-bold text-slate-100 border border-emerald-900/60">6</button>
+        <button type="button" data-key="SIGN" class="kp-btn h-12 rounded-xl bg-slate-800/90 active:scale-95 text-base font-bold text-slate-200 border border-slate-700">±</button>
+
+        <button type="button" data-key="1" class="kp-btn h-12 rounded-xl bg-[#11211c] hover:bg-[#172d26] active:scale-95 text-lg font-bold text-slate-100 border border-emerald-900/60">1</button>
+        <button type="button" data-key="2" class="kp-btn h-12 rounded-xl bg-[#11211c] hover:bg-[#172d26] active:scale-95 text-lg font-bold text-slate-100 border border-emerald-900/60">2</button>
+        <button type="button" data-key="3" class="kp-btn h-12 rounded-xl bg-[#11211c] hover:bg-[#172d26] active:scale-95 text-lg font-bold text-slate-100 border border-emerald-900/60">3</button>
+        <button type="button" data-key="AUTO" class="kp-btn h-12 rounded-xl bg-emerald-950/90 active:scale-95 text-xs font-sans font-bold text-emerald-300 border border-emerald-700/70">残り自動</button>
+
+        <button type="button" data-key="0" class="kp-btn h-12 rounded-xl bg-[#11211c] hover:bg-[#172d26] active:scale-95 text-lg font-bold text-slate-100 border border-emerald-900/60">0</button>
+        <button type="button" data-key="00" class="kp-btn h-12 rounded-xl bg-[#11211c] hover:bg-[#172d26] active:scale-95 text-base font-bold text-emerald-200 border border-emerald-900/60">00</button>
+        <button type="button" data-key="CLR" class="kp-btn h-12 rounded-xl bg-slate-800/80 active:scale-95 text-xs font-sans font-bold text-slate-300 border border-slate-700">クリア</button>
+        <button type="button" data-key="NEXT" class="kp-btn h-12 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-sm font-sans font-bold text-white shadow">次へ ›</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 定数・プリセット・初期データ
+    // =========================================================================
+    const STORAGE_KEY = 'mahjong_tracker_v1';
+
+    const PRESETS = [
+      {
+        id: 'p1',
+        name: '4人戦：26,000 / 28,000（ウマ20-10・オカ+8）',
+        playerCount: 4,
+        startScore: 26000,
+        returnScore: 28000,
+        uma: [20, 10, -10, -20],
+        defaultFormat: '東風戦',
+        tieBreaker: 'seat'
+      },
+      {
+        id: 'p2',
+        name: '4人戦：26,000 / 26,000（ウマ10-5・オカなし）',
+        playerCount: 4,
+        startScore: 26000,
+        returnScore: 26000,
+        uma: [10, 5, -5, -10],
+        defaultFormat: '東風戦',
+        tieBreaker: 'seat'
+      },
+      {
+        id: 'p3',
+        name: '4人戦：25,000 / 30,000（ウマ20-10・オカ+20）',
+        playerCount: 4,
+        startScore: 25000,
+        returnScore: 30000,
+        uma: [20, 10, -10, -20],
+        defaultFormat: '半荘戦',
+        tieBreaker: 'seat'
+      },
+      {
+        id: 'p4',
+        name: '4人戦：25,000 / 30,000（Mリーグ風 30-10）',
+        playerCount: 4,
+        startScore: 25000,
+        returnScore: 30000,
+        uma: [30, 10, -10, -30],
+        defaultFormat: '半荘戦',
+        tieBreaker: 'split'
+      },
+      {
+        id: 'p5',
+        name: '3人戦：35,000 / 40,000（ウマ20-0-▲20・オカ+15）',
+        playerCount: 3,
+        startScore: 35000,
+        returnScore: 40000,
+        uma: [20, 0, -20, 0],
+        defaultFormat: '半荘戦',
+        tieBreaker: 'seat'
+      },
+      {
+        id: 'p6',
+        name: '3人戦：35,000 / 35,000（ウマ10-0-▲10・オカなし）',
+        playerCount: 3,
+        startScore: 35000,
+        returnScore: 35000,
+        uma: [10, 0, -10, 0],
+        defaultFormat: '東風戦',
+        tieBreaker: 'seat'
+      }
+    ];
+
+    const PLAYER_COLORS = [
+      '#34d399', '#fbbf24', '#38bdf8', '#fb7185', '#a78bfa', '#f97316', '#2dd4bf', '#e879f9'
+    ];
+
+    const SEAT_LABELS = [
+      { label: '東', cls: 'bg-emerald-900/70 text-emerald-300 border-emerald-700/60' },
+      { label: '南', cls: 'bg-slate-800 text-slate-300 border-slate-700' },
+      { label: '西', cls: 'bg-slate-800 text-slate-300 border-slate-700' },
+      { label: '北', cls: 'bg-slate-800 text-slate-300 border-slate-700' }
+    ];
+
+    function getDefaultState() {
+      const rule = {
+        playerCount: 4,
+        startScore: 26000,
+        returnScore: 28000,
+        uma: [20, 10, -10, -20],
+        defaultFormat: '東風戦',
+        tieBreaker: 'seat',
+        rate: 0,
+        rateUnit: 'P'
+      };
+      const players = ['プレイヤーA', 'プレイヤーB', 'プレイヤーC', 'プレイヤーD'];
+      const sampleRaw = [
+        { date: '2026-12-26', format: '東風戦', scores: [38400, 27600, 21500, 16500], hands: 4, memo: '初戦から好スタート', stats: [{w:2,d:0,r:1},{w:1,d:1,r:1},{w:1,d:1,r:0},{w:0,d:2,r:1,yk:true}] },
+        { date: '2026-12-26', format: '東風戦', scores: [19200, 41200, 24800, 18800], hands: 5, memo: '', stats: [{w:0,d:2,r:0,yk:true},{w:3,d:0,r:2},{w:1,d:1,r:1},{w:1,d:2,r:1}] },
+        { date: '2026-12-28', format: '半荘戦', scores: [31500, 18400, 39200, 14900], hands: 9, memo: '南3局の跳満が決め手', stats: [{w:2,d:1,r:2},{w:1,d:3,r:1},{w:4,d:1,r:3},{w:1,d:3,r:2}] },
+        { date: '2026-12-28', format: '東風戦', scores: [28000, 26000, 21000, 29000], hands: 4, memo: '', stats: [{w:1,d:0,r:1},{w:1,d:1,r:0},{w:0,d:2,r:1,yk:true},{w:2,d:1,r:1}] },
+        { date: '2026-12-30', format: '半荘戦', scores: [44600, 23400, 15200, 20800], hands: 10, memo: '四暗刻ツモ！', stats: [{w:4,d:1,r:3,ym:true},{w:2,d:2,r:2},{w:1,d:4,r:1},{w:2,d:2,r:2}] },
+        { date: '2026-12-30', format: '東風戦', scores: [22500, 33800, 28700, 19000], hands: 5, memo: '', stats: [{w:1,d:1,r:1},{w:2,d:0,r:2},{w:1,d:1,r:1},{w:0,d:2,r:0,yk:true}] }
+      ];
+
+      const matches = sampleRaw.map((m, idx) => {
+        const entries = players.map((name, i) => ({
+          name,
+          score: m.scores[i],
+          seat: i,
+          wins: m.stats[i].w || 0,
+          deals: m.stats[i].d || 0,
+          riichi: m.stats[i].r || 0,
+          yakitori: !!m.stats[i].yk,
+          sanbaiman: !!m.stats[i].sb,
+          yakuman: !!m.stats[i].ym
+        }));
+        const results = calculateMatchResults(entries, rule);
+        return {
+          id: 'sample_' + idx,
+          date: m.date,
+          format: m.format,
+          playerCount: 4,
+          hands: m.hands,
+          memo: m.memo || '',
+          rule: { ...rule, uma: [...rule.uma] },
+          results
+        };
+      });
+
+      return { rule, players, matches };
+    }
+
+    // =========================================================================
+    // 状態管理
+    // =========================================================================
+    let state = loadState();
+    let currentFormat = state.rule.defaultFormat || '東風戦';
+    let editingMatchId = null;
+
+    // 入力サポート設定
+    let shortScoreMode = false;
+    let autoFillLastSeat = true;
+    let useCustomKeypad = true;
+    let showBadgeRow = false;
+    let manualTouchedSeats = new Set();
+    let activeKeypadSeat = null;
+    let keypadFreshInput = false;
+
+    // 登録直後アクション状態
+    let lastSavedAction = null;
+    let postSaveTimer = null;
+
+    // 成績タブ状態
+    let statsFilter = 'all';
+    let statsDateFilter = 'all';
+    let currentStatsSubtab = 'overview';
+    let pointsChartMode = 'match';
+    let selectedDetailPlayer = null;
+    let pointsChartInstance = null;
+    let radarChartInstance = null;
+    let lastFilteredMatches = [];
+    let lastAggList = [];
+
+    // 履歴タブ状態
+    let historyMonthFilter = 'all';
+    let historyPlayerFilter = 'all';
+    let historyBigHandOnly = false;
+    let historyCompactMode = false;
+
+    // リザルト画像URL
+    let currentResultCardDataUrl = '';
+
+    // 実戦ツール状態
+    let cbSelfRole = 'ko';
+    let cbTargetRole = 'ko';
+    let cbTieOk = false;
+    let cbHonba = 0;
+    let cbKyotaku = 0;
+    let stRole = 'ko';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.rule && Array.isArray(parsed.players) && Array.isArray(parsed.matches)) {
+            if (!parsed.rule.playerCount) parsed.rule.playerCount = 4;
+            if (parsed.rule.rate === undefined) parsed.rule.rate = 0;
+            if (!parsed.rule.rateUnit) parsed.rule.rateUnit = 'P';
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.error('Failed to load state:', e);
+      }
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('データの保存に失敗しました', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 計算・フォーマットユーティリティ
+    // =========================================================================
+    function round1(num) {
+      return Math.round(num * 10) / 10;
+    }
+
+    function formatPt(num) {
+      const val = round1(num);
+      return (val > 0 ? '+' : '') + val.toFixed(1);
+    }
+
+    function getOka(rule) {
+      const count = rule.playerCount || 4;
+      return round1(((rule.returnScore - rule.startScore) * count) / 1000);
+    }
+
+    function formatRateVal(pt) {
+      const rate = Number(state.rule.rate || 0);
+      if (!rate) return '';
+      const val = Math.round(pt * rate);
+      const unit = state.rule.rateUnit || 'P';
+      return `${val > 0 ? '+' : ''}${val.toLocaleString()}${unit}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function copyTextToClipboard(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function calculateMatchResults(entries, rule) {
+      const count = entries.length;
+      const oka = ((rule.returnScore - rule.startScore) * count) / 1000;
+      const umaBase = rule.uma || [20, 10, -10, -20];
+      const umaWithOka = [];
+      for (let i = 0; i < count; i++) {
+        umaWithOka.push((Number(umaBase[i]) || 0) + (i === 0 ? oka : 0));
+      }
+
+      const sorted = entries.map(e => ({ ...e })).sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return a.seat - b.seat;
+      });
+
+      if (rule.tieBreaker === 'split') {
+        let i = 0;
+        while (i < sorted.length) {
+          let j = i;
+          while (j + 1 < sorted.length && sorted[j + 1].score === sorted[i].score) j++;
+          const tieCount = j - i + 1;
+          let sumUmaOka = 0;
+          for (let k = i; k <= j; k++) sumUmaOka += umaWithOka[k];
+          const avgUmaOka = sumUmaOka / tieCount;
+          const avgRank = (i + 1 + j + 1) / 2;
+          for (let k = i; k <= j; k++) {
+            const rawDiff = (sorted[k].score - rule.returnScore) / 1000;
+            sorted[k].rank = i + 1;
+            sorted[k].rankForAvg = avgRank;
+            sorted[k].rawDiff = round1(rawDiff);
+            sorted[k].umaOka = round1(avgUmaOka);
+            sorted[k].point = round1(rawDiff + avgUmaOka);
+          }
+          i = j + 1;
+        }
+      } else {
+        sorted.forEach((p, idx) => {
+          const rawDiff = (p.score - rule.returnScore) / 1000;
+          const uo = umaWithOka[idx];
+          p.rank = idx + 1;
+          p.rankForAvg = idx + 1;
+          p.rawDiff = round1(rawDiff);
+          p.umaOka = round1(uo);
+          p.point = round1(rawDiff + uo);
+        });
+      }
+      return sorted;
+    }
+
+    // =========================================================================
+    // トースト・確認モーダル・登録直後バー
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-950/95 border-rose-500/60 text-rose-200'
+        : 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200';
+      el.className = `toast-enter px-4 py-2.5 rounded-xl border shadow-xl text-xs sm:text-sm font-medium ${colors}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.22s';
+        setTimeout(() => el.remove(), 240);
+      }, 2200);
+    }
+
+    function showConfirm(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      const cancelBtn = document.getElementById('confirm-cancel');
+      const okBtn = document.getElementById('confirm-ok');
+
+      const onCancel = () => { close(); cleanup(); };
+      const onOk = () => { close(); cleanup(); onConfirm(); };
+      const cleanup = () => {
+        cancelBtn.removeEventListener('click', onCancel);
+        okBtn.removeEventListener('click', onOk);
+      };
+      cancelBtn.addEventListener('click', onCancel);
+      okBtn.addEventListener('click', onOk);
+    }
+
+    function showPostSaveBar(message, action) {
+      lastSavedAction = action;
+      const bar = document.getElementById('post-save-bar');
+      document.getElementById('post-save-message').textContent = message;
+      bar.classList.remove('hidden');
+      if (postSaveTimer) clearTimeout(postSaveTimer);
+      postSaveTimer = setTimeout(() => {
+        bar.classList.add('hidden');
+      }, 9000);
+    }
+
+    function hidePostSaveBar() {
+      document.getElementById('post-save-bar').classList.add('hidden');
+      if (postSaveTimer) clearTimeout(postSaveTimer);
+    }
+
+    document.getElementById('btn-post-close').addEventListener('click', hidePostSaveBar);
+
+    document.getElementById('btn-post-copy-line').addEventListener('click', () => {
+      if (!lastSavedAction || !lastSavedAction.match) return;
+      const text = buildMatchLineText(lastSavedAction.match);
+      if (copyTextToClipboard(text)) {
+        showToast('対局結果をLINE用にコピーしました');
+      } else {
+        showToast('コピーに失敗しました', 'error');
+      }
+    });
+
+    document.getElementById('btn-post-undo').addEventListener('click', () => {
+      if (!lastSavedAction) return;
+      if (lastSavedAction.type === 'add') {
+        state.matches = state.matches.filter(m => m.id !== lastSavedAction.match.id);
+      } else if (lastSavedAction.type === 'edit' && lastSavedAction.prevMatch) {
+        const idx = state.matches.findIndex(m => m.id === lastSavedAction.match.id);
+        if (idx !== -1) state.matches[idx] = lastSavedAction.prevMatch;
+      }
+      saveState();
+      updateHeader();
+      hidePostSaveBar();
+      lastSavedAction = null;
+      showToast('直前の登録を取り消しました');
+    });
+
+    // =========================================================================
+    // ヘッダー・タブ切り替え
+    // =========================================================================
+    function updateHeader() {
+      const r = state.rule;
+      const pc = r.playerCount || 4;
+      const umaStr = pc === 3 ? `${r.uma[0]}/${r.uma[1]}/${r.uma[2]}` : `${r.uma[0]}-${r.uma[1]}`;
+      document.getElementById('header-rule-badge').textContent =
+        `${pc}人戦 ${r.startScore.toLocaleString()}/${r.returnScore.toLocaleString()} | ウマ ${umaStr}`;
+      document.getElementById('match-count-badge').textContent = `${state.matches.length}戦`;
+      document.getElementById('input-rule-summary').textContent =
+        `${pc}人戦 ${r.startScore.toLocaleString()}/${r.returnScore.toLocaleString()}（オカ+${getOka(r)}） ウマ ${pc === 3 ? `${r.uma[0]}/${r.uma[1]}/${r.uma[2]}` : `${r.uma[0]}/${r.uma[1]}/${r.uma[2]}/${r.uma[3]}`}`;
+    }
+
+    function switchTab(target) {
+      closeCustomKeypad();
+      document.querySelectorAll('.tab-btn-desktop').forEach(b => {
+        const active = b.dataset.tab === target;
+        b.classList.toggle('tab-active-desktop', active);
+        b.classList.toggle('text-slate-400', !active);
+      });
+      document.querySelectorAll('.tab-btn-mobile').forEach(b => {
+        const active = b.dataset.tab === target;
+        b.classList.toggle('tab-active-mobile', active);
+        b.classList.toggle('text-slate-400', !active);
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${target}`).classList.remove('hidden');
+
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      if (target === 'stats') renderStats();
+      if (target === 'history') renderHistory();
+      if (target === 'rules') renderRulesTab();
+      if (target === 'input') updateInputPreview();
+    }
+
+    document.querySelectorAll('.tab-btn-desktop, .tab-btn-mobile').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // =========================================================================
+    // 1. 対局入力タブ（専用テンキー・自動補完・自動スワップ・編集対応）
+    // =========================================================================
+    function initInputTab() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      document.getElementById('match-date').value = `${yyyy}-${mm}-${dd}`;
+
+      renderSupportBarButtons();
+      renderFormatToggle();
+      renderPlayerInputs();
+      updateInputPreview();
+    }
+
+    function renderSupportBarButtons() {
+      const setBtn = (dotId, labelId, on, labelOn, labelOff) => {
+        const dot = document.getElementById(dotId);
+        const lbl = document.getElementById(labelId);
+        if (dot) dot.className = `w-2 h-2 rounded-full ${on ? 'bg-emerald-400' : 'bg-slate-500'}`;
+        if (lbl) lbl.textContent = on ? labelOn : labelOff;
+      };
+      setBtn('short-mode-dot', 'short-mode-label', shortScoreMode, '下2桁省略: ON', '下2桁省略: OFF');
+      setBtn('autofill-dot', 'autofill-label', autoFillLastSeat, '自動補完: ON', '自動補完: OFF');
+      setBtn('keypad-dot', 'keypad-label', useCustomKeypad, '専用テンキー: ON', '専用テンキー: OFF');
+      setBtn('badges-dot', 'badges-label', showBadgeRow, '焼鳥/役満: 表示', '焼鳥/役満: 隠す');
+    }
+
+    function renderFormatToggle() {
+      document.querySelectorAll('.format-toggle').forEach(btn => {
+        const active = btn.dataset.format === currentFormat;
+        btn.className = active
+          ? 'format-toggle h-11 rounded-xl text-sm font-semibold border bg-emerald-800/85 border-emerald-500 text-white shadow transition-all active:scale-[0.98]'
+          : 'format-toggle h-11 rounded-xl text-sm font-semibold border bg-[#0b1412] border-emerald-950 text-slate-400 hover:text-slate-200 transition-all active:scale-[0.98]';
+      });
+    }
+
+    document.querySelectorAll('.format-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFormat = btn.dataset.format;
+        renderFormatToggle();
+      });
+    });
+
+    function toDisplayScore(actualScore) {
+      return shortScoreMode ? Math.round(actualScore / 100) : actualScore;
+    }
+
+    function fromDisplayScore(valStr) {
+      const num = parseInt(String(valStr).replace(/,/g, ''), 10);
+      if (isNaN(num)) return 0;
+      return shortScoreMode ? num * 100 : num;
+    }
+
+    function getActivePlayerCount() {
+      return state.rule.playerCount || 4;
+    }
+
+    function renderPlayerInputs(overrideEntries = null) {
+      const count = overrideEntries ? overrideEntries.length : getActivePlayerCount();
+      const container = document.getElementById('player-inputs-container');
+      const detailBody = document.getElementById('detail-stats-rows');
+
+      const prevNames = Array.from(document.querySelectorAll('.input-player-name')).map(el => el.value);
+      const prevActualScores = Array.from(document.querySelectorAll('.input-player-score')).map(el => fromDisplayScore(el.value));
+
+      container.innerHTML = '';
+      detailBody.innerHTML = '';
+      manualTouchedSeats.clear();
+
+      for (let i = 0; i < count; i++) {
+        const ov = overrideEntries ? overrideEntries[i] : null;
+        const selectedName = ov
+          ? ov.name
+          : (prevNames[i] && state.players.includes(prevNames[i]) ? prevNames[i] : (state.players[i] || state.players[0] || ''));
+        const actualScore = ov ? ov.score : (prevActualScores[i] !== undefined ? prevActualScores[i] : state.rule.startScore);
+        const dispScore = toDisplayScore(actualScore);
+
+        const playerOptions = [...new Set([...state.players, selectedName])].filter(Boolean);
+        const unitText = shortScoreMode ? '×100' : '点';
+
+        const card = document.createElement('div');
+        card.className = 'bg-[#0c1614] p-2.5 rounded-xl border border-emerald-900/50 space-y-2';
+        card.innerHTML = `
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <span class="w-8 h-10 shrink-0 rounded-lg border flex items-center justify-center text-xs font-bold ${SEAT_LABELS[i].cls}">
+              ${SEAT_LABELS[i].label}
+            </span>
+            <select class="input-player-name input-surface flex-1 min-w-0 h-10 rounded-lg px-2 text-sm" data-seat="${i}">
+              ${playerOptions.map(p => `<option value="${escapeHtml(p)}" ${p === selectedName ? 'selected' : ''}>${escapeHtml(p)}</option>`).join('')}
+            </select>
+            <div class="relative w-28 sm:w-32 shrink-0">
+              <input type="text" inputmode="${useCustomKeypad ? 'none' : 'numeric'}" value="${dispScore}" data-seat="${i}" ${useCustomKeypad ? 'readonly' : ''}
+                class="input-player-score input-surface w-full h-10 rounded-lg pl-2 pr-8 font-mono font-bold text-right">
+              <span class="score-unit-label absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-500 pointer-events-none">${unitText}</span>
+            </div>
+            <button type="button" data-seat="${i}" class="btn-auto-fill-seat h-10 px-2.5 shrink-0 rounded-lg bg-emerald-950/90 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-700/60 text-xs font-bold active:scale-95 transition-all">
+              自動
+            </button>
+          </div>
+          <div class="seat-badge-row ${showBadgeRow ? 'grid' : 'hidden'} grid-cols-3 gap-1.5 pt-0.5">
+            <button type="button" data-seat="${i}" data-badge="yakitori" data-active="${ov && ov.yakitori ? '1' : '0'}" class="btn-badge-toggle h-8 rounded-lg text-[11px] font-semibold border transition-all active:scale-95">🐔 焼鳥</button>
+            <button type="button" data-seat="${i}" data-badge="sanbaiman" data-active="${ov && ov.sanbaiman ? '1' : '0'}" class="btn-badge-toggle h-8 rounded-lg text-[11px] font-semibold border transition-all active:scale-95">🔥 三倍満</button>
+            <button type="button" data-seat="${i}" data-badge="yakuman" data-active="${ov && ov.yakuman ? '1' : '0'}" class="btn-badge-toggle h-8 rounded-lg text-[11px] font-semibold border transition-all active:scale-95">🀄 役満</button>
+          </div>
+        `;
+        container.appendChild(card);
+
+        // 詳細スタッツ入力行
+        const dRow = document.createElement('div');
+        dRow.className = 'flex items-center justify-between gap-2 bg-[#0a1311] p-2 rounded-lg border border-emerald-950';
+        dRow.innerHTML = `
+          <span class="detail-player-label text-xs text-slate-200 font-medium truncate flex-1" data-seat="${i}">${escapeHtml(selectedName)}</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <label class="flex flex-col items-center">
+              <span class="text-[10px] text-slate-500">和了</span>
+              <input type="number" inputmode="numeric" min="0" value="${ov ? (ov.wins || 0) : 0}" data-seat="${i}" class="input-win input-surface w-12 h-8 rounded-md text-center font-mono text-xs">
+            </label>
+            <label class="flex flex-col items-center">
+              <span class="text-[10px] text-slate-500">放銃</span>
+              <input type="number" inputmode="numeric" min="0" value="${ov ? (ov.deals || 0) : 0}" data-seat="${i}" class="input-deal input-surface w-12 h-8 rounded-md text-center font-mono text-xs">
+            </label>
+            <label class="flex flex-col items-center">
+              <span class="text-[10px] text-slate-500">立直</span>
+              <input type="number" inputmode="numeric" min="0" value="${ov ? (ov.riichi || 0) : 0}" data-seat="${i}" class="input-riichi input-surface w-12 h-8 rounded-md text-center font-mono text-xs">
+            </label>
+          </div>
+        `;
+        detailBody.appendChild(dRow);
+      }
+
+      // バッジ初期スタイル
+      document.querySelectorAll('.btn-badge-toggle').forEach(btn => updateBadgeButtonStyle(btn));
+
+      // プレイヤー選択（自動スワップ対応）
+      document.querySelectorAll('.input-player-name').forEach(sel => {
+        sel.dataset.prev = sel.value;
+        sel.addEventListener('change', (e) => {
+          const currentSeat = Number(sel.dataset.seat);
+          const newVal = sel.value;
+          const oldVal = sel.dataset.prev;
+          document.querySelectorAll('.input-player-name').forEach(other => {
+            if (Number(other.dataset.seat) !== currentSeat && other.value === newVal) {
+              other.value = oldVal;
+              other.dataset.prev = oldVal;
+            }
+          });
+          sel.dataset.prev = newVal;
+          syncDetailPlayerLabels();
+          updateInputPreview();
+          updateKeypadHeader();
+        });
+      });
+
+      // スコア入力イベント
+      document.querySelectorAll('.input-player-score').forEach(inp => {
+        inp.addEventListener('click', () => {
+          const seat = Number(inp.dataset.seat);
+          if (useCustomKeypad) {
+            openCustomKeypad(seat);
+          } else {
+            inp.select();
+          }
+        });
+        inp.addEventListener('input', () => {
+          const seat = Number(inp.dataset.seat);
+          manualTouchedSeats.add(seat);
+          tryAutoFillLastSeat(seat);
+          updateInputPreview();
+        });
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const seat = Number(inp.dataset.seat);
+            const nextSeat = seat + 1;
+            const nextEl = document.querySelector(`.input-player-score[data-seat="${nextSeat}"]`);
+            if (nextEl) {
+              nextEl.focus();
+              nextEl.select();
+            } else {
+              inp.blur();
+            }
+          }
+        });
+      });
+
+      // 残り自動ボタン
+      document.querySelectorAll('.btn-auto-fill-seat').forEach(btn => {
+        btn.addEventListener('click', () => {
+          fillRemainingForSeat(Number(btn.dataset.seat));
+        });
+      });
+
+      // バッジトグル
+      document.querySelectorAll('.btn-badge-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+          btn.dataset.active = btn.dataset.active === '1' ? '0' : '1';
+          updateBadgeButtonStyle(btn);
+        });
+      });
+    }
+
+    function updateBadgeButtonStyle(btn) {
+      const on = btn.dataset.active === '1';
+      const kind = btn.dataset.badge;
+      let activeCls = 'bg-amber-950/80 border-amber-500/70 text-amber-200';
+      if (kind === 'sanbaiman') activeCls = 'bg-orange-950/80 border-orange-500/70 text-orange-200';
+      if (kind === 'yakuman') activeCls = 'bg-rose-950/80 border-rose-500/70 text-rose-200';
+      btn.className = `btn-badge-toggle h-8 rounded-lg text-[11px] font-semibold border transition-all active:scale-95 ${on ? activeCls : 'bg-[#0b1412] border-emerald-950 text-slate-400'}`;
+    }
+
+    function syncDetailPlayerLabels() {
+      document.querySelectorAll('.input-player-name').forEach(sel => {
+        const seat = sel.dataset.seat;
+        const lbl = document.querySelector(`.detail-player-label[data-seat="${seat}"]`);
+        if (lbl) lbl.textContent = sel.value;
+      });
+    }
+
+    function fillRemainingForSeat(targetSeat) {
+      const inputs = Array.from(document.querySelectorAll('.input-player-score'));
+      const count = inputs.length;
+      const expectedTotal = state.rule.startScore * count;
+      let otherSum = 0;
+      inputs.forEach(inp => {
+        if (Number(inp.dataset.seat) !== targetSeat) {
+          otherSum += fromDisplayScore(inp.value);
+        }
+      });
+      const remainActual = expectedTotal - otherSum;
+      const targetInp = document.querySelector(`.input-player-score[data-seat="${targetSeat}"]`);
+      if (targetInp) {
+        targetInp.value = toDisplayScore(remainActual);
+        updateInputPreview();
+        updateKeypadHeader();
+      }
+    }
+
+    function tryAutoFillLastSeat(editedSeat) {
+      if (!autoFillLastSeat) return;
+      const inputs = Array.from(document.querySelectorAll('.input-player-score'));
+      const count = inputs.length;
+      if (manualTouchedSeats.size === count - 1) {
+        for (let i = 0; i < count; i++) {
+          if (!manualTouchedSeats.has(i) && i !== editedSeat) {
+            fillRemainingForSeat(i);
+            break;
+          }
+        }
+      }
+    }
+
+    // 入力サポートバーのイベント
+    document.getElementById('btn-toggle-short-mode').addEventListener('click', () => {
+      const inputs = Array.from(document.querySelectorAll('.input-player-score'));
+      const actualScores = inputs.map(inp => fromDisplayScore(inp.value));
+      shortScoreMode = !shortScoreMode;
+      renderSupportBarButtons();
+      inputs.forEach((inp, idx) => {
+        inp.value = toDisplayScore(actualScores[idx]);
+      });
+      document.querySelectorAll('.score-unit-label').forEach(lbl => {
+        lbl.textContent = shortScoreMode ? '×100' : '点';
+      });
+      updateInputPreview();
+      updateKeypadHeader();
+    });
+
+    document.getElementById('btn-toggle-autofill').addEventListener('click', () => {
+      autoFillLastSeat = !autoFillLastSeat;
+      renderSupportBarButtons();
+    });
+
+    document.getElementById('btn-toggle-keypad').addEventListener('click', () => {
+      useCustomKeypad = !useCustomKeypad;
+      if (!useCustomKeypad) closeCustomKeypad();
+      renderSupportBarButtons();
+      document.querySelectorAll('.input-player-score').forEach(inp => {
+        if (useCustomKeypad) {
+          inp.setAttribute('readonly', 'readonly');
+          inp.setAttribute('inputmode', 'none');
+        } else {
+          inp.removeAttribute('readonly');
+          inp.setAttribute('inputmode', 'numeric');
+        }
+      });
+    });
+
+    document.getElementById('btn-toggle-badges').addEventListener('click', () => {
+      showBadgeRow = !showBadgeRow;
+      renderSupportBarButtons();
+      document.querySelectorAll('.seat-badge-row').forEach(row => {
+        row.classList.toggle('hidden', !showBadgeRow);
+        row.classList.toggle('grid', showBadgeRow);
+      });
+    });
+
+    document.getElementById('btn-shuffle-seats').addEventListener('click', () => {
+      const selects = Array.from(document.querySelectorAll('.input-player-name'));
+      const names = selects.map(s => s.value);
+      for (let i = names.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [names[i], names[j]] = [names[j], names[i]];
+      }
+      selects.forEach((s, idx) => {
+        s.value = names[idx];
+        s.dataset.prev = names[idx];
+      });
+      syncDetailPlayerLabels();
+      updateInputPreview();
+      updateKeypadHeader();
+      showToast('🎲 席順をシャッフルしました');
+    });
+
+    // 専用カスタムテンキー制御
+    function openCustomKeypad(seat) {
+      activeKeypadSeat = seat;
+      keypadFreshInput = true;
+      document.querySelectorAll('.input-player-score').forEach(inp => {
+        inp.classList.toggle('keypad-active-input', Number(inp.dataset.seat) === seat);
+      });
+      document.getElementById('custom-keypad').classList.remove('hidden');
+      updateKeypadHeader();
+    }
+
+    function closeCustomKeypad() {
+      activeKeypadSeat = null;
+      document.querySelectorAll('.input-player-score').forEach(inp => inp.classList.remove('keypad-active-input'));
+      document.getElementById('custom-keypad').classList.add('hidden');
+    }
+
+    function updateKeypadHeader() {
+      if (activeKeypadSeat === null) return;
+      const sel = document.querySelector(`.input-player-name[data-seat="${activeKeypadSeat}"]`);
+      document.getElementById('keypad-seat-badge').textContent = SEAT_LABELS[activeKeypadSeat]?.label || '';
+      document.getElementById('keypad-player-name').textContent = sel ? sel.value : '';
+
+      const entries = getCurrentEntriesFromForm();
+      const expectedTotal = state.rule.startScore * entries.length;
+      const actualTotal = entries.reduce((sum, e) => sum + e.score, 0);
+      const diff = actualTotal - expectedTotal;
+      const diffEl = document.getElementById('keypad-diff-badge');
+      if (diff === 0) {
+        diffEl.textContent = '合計OK';
+        diffEl.className = 'text-xs font-mono font-bold text-emerald-400';
+      } else {
+        diffEl.textContent = `差額 ${diff > 0 ? '+' : ''}${diff.toLocaleString()}`;
+        diffEl.className = 'text-xs font-mono font-bold text-amber-300';
+      }
+    }
+
+    document.getElementById('keypad-close').addEventListener('click', closeCustomKeypad);
+
+    document.querySelectorAll('.kp-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (activeKeypadSeat === null) return;
+        const key = btn.dataset.key;
+        const inp = document.querySelector(`.input-player-score[data-seat="${activeKeypadSeat}"]`);
+        if (!inp) return;
+
+        if (key === 'NEXT') {
+          const count = document.querySelectorAll('.input-player-score').length;
+          if (activeKeypadSeat + 1 < count) {
+            openCustomKeypad(activeKeypadSeat + 1);
+          } else {
+            closeCustomKeypad();
+          }
+          return;
+        }
+        if (key === 'AUTO') {
+          fillRemainingForSeat(activeKeypadSeat);
+          keypadFreshInput = true;
+          return;
+        }
+
+        let val = String(inp.value || '');
+        if (key === 'CLR') {
+          val = '0';
+          keypadFreshInput = true;
+        } else if (key === 'BS') {
+          if (keypadFreshInput) {
+            val = '0';
+          } else {
+            val = val.slice(0, -1);
+            if (val === '' || val === '-') val = '0';
+          }
+        } else if (key === 'SIGN') {
+          const n = parseInt(val, 10) || 0;
+          val = String(-n);
+          keypadFreshInput = false;
+        } else {
+          if (keypadFreshInput || val === '0') {
+            val = key === '00' ? '0' : key;
+          } else if (val === '-0') {
+            val = '-' + (key === '00' ? '0' : key);
+          } else {
+            if (val.replace('-', '').length < 7) {
+              val = val + key;
+            }
+          }
+          keypadFreshInput = false;
+        }
+
+        inp.value = val;
+        manualTouchedSeats.add(activeKeypadSeat);
+        tryAutoFillLastSeat(activeKeypadSeat);
+        updateInputPreview();
+        updateKeypadHeader();
+      });
+    });
+
+    function getCurrentEntriesFromForm() {
+      const selects = Array.from(document.querySelectorAll('.input-player-name'));
+      return selects.map((sel, i) => {
+        const name = sel.value || '';
+        const scoreStr = document.querySelector(`.input-player-score[data-seat="${i}"]`)?.value || '0';
+        const score = fromDisplayScore(scoreStr);
+        const wins = parseInt(document.querySelector(`.input-win[data-seat="${i}"]`)?.value || '0', 10) || 0;
+        const deals = parseInt(document.querySelector(`.input-deal[data-seat="${i}"]`)?.value || '0', 10) || 0;
+        const riichi = parseInt(document.querySelector(`.input-riichi[data-seat="${i}"]`)?.value || '0', 10) || 0;
+        const yakitori = document.querySelector(`.btn-badge-toggle[data-seat="${i}"][data-badge="yakitori"]`)?.dataset.active === '1';
+        const sanbaiman = document.querySelector(`.btn-badge-toggle[data-seat="${i}"][data-badge="sanbaiman"]`)?.dataset.active === '1';
+        const yakuman = document.querySelector(`.btn-badge-toggle[data-seat="${i}"][data-badge="yakuman"]`)?.dataset.active === '1';
+        return { name, score, seat: i, wins, deals, riichi, yakitori, sanbaiman, yakuman };
+      });
+    }
+
+    function updateInputPreview() {
+      const entries = getCurrentEntriesFromForm();
+      if (entries.length === 0) return;
+
+      const expectedTotal = state.rule.startScore * entries.length;
+      const actualTotal = entries.reduce((sum, e) => sum + e.score, 0);
+      const diff = actualTotal - expectedTotal;
+
+      const bar = document.getElementById('score-check-bar');
+      const icon = document.getElementById('score-check-icon');
+      const text = document.getElementById('score-check-text');
+      const diffEl = document.getElementById('score-check-diff');
+
+      if (diff === 0) {
+        bar.className = 'sticky top-[58px] sm:top-[112px] z-20 mt-3 p-3 rounded-xl border border-emerald-700/70 bg-emerald-950/85 backdrop-blur-md shadow-lg text-emerald-200 flex items-center justify-between gap-2 text-xs sm:text-sm';
+        icon.textContent = '✅';
+        text.textContent = `合計 ${actualTotal.toLocaleString()}点（OK）`;
+        diffEl.textContent = '差額 0';
+      } else {
+        bar.className = 'sticky top-[58px] sm:top-[112px] z-20 mt-3 p-3 rounded-xl border border-amber-600/70 bg-amber-950/85 backdrop-blur-md shadow-lg text-amber-200 flex items-center justify-between gap-2 text-xs sm:text-sm';
+        icon.textContent = '⚠️';
+        text.textContent = `合計 ${actualTotal.toLocaleString()}点（基準 ${expectedTotal.toLocaleString()}点）`;
+        diffEl.textContent = `差額 ${diff > 0 ? '+' : ''}${diff.toLocaleString()}`;
+      }
+
+      const preview = calculateMatchResults(entries, state.rule);
+      const listEl = document.getElementById('preview-list');
+      listEl.innerHTML = preview.map(p => {
+        const ptColor = p.point > 0 ? 'text-emerald-400' : (p.point < 0 ? 'text-rose-400' : 'text-slate-300');
+        const rankColor = p.rank === 1 ? 'text-amber-400' : (p.rank === preview.length ? 'text-rose-400' : 'text-slate-300');
+        const rateStr = formatRateVal(p.point);
+        return `
+          <div class="py-2 flex items-center justify-between gap-2 text-xs sm:text-sm">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-bold w-7 shrink-0 ${rankColor}">${p.rank}着</span>
+              <span class="font-semibold text-slate-200 truncate">${escapeHtml(p.name)}</span>
+              <span class="text-[11px] font-mono text-slate-400 shrink-0">${p.score.toLocaleString()}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 font-mono">
+              <span class="hidden sm:inline text-[11px] text-slate-500">素点${formatPt(p.rawDiff)} / 順位${formatPt(p.umaOka)}</span>
+              <span class="font-bold ${ptColor}">${formatPt(p.point)}</span>
+              ${rateStr ? `<span class="text-[11px] text-slate-400">(${rateStr})</span>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('toggle-detail-stats').addEventListener('click', () => {
+      document.getElementById('detail-stats-panel').classList.toggle('hidden');
+      document.getElementById('detail-stats-arrow').classList.toggle('rotate-180');
+    });
+
+    document.getElementById('btn-fill-even').addEventListener('click', () => {
+      closeCustomKeypad();
+      manualTouchedSeats.clear();
+      document.querySelectorAll('.input-player-score').forEach(el => {
+        el.value = toDisplayScore(state.rule.startScore);
+      });
+      updateInputPreview();
+    });
+
+    function exitEditMode() {
+      editingMatchId = null;
+      document.getElementById('edit-mode-banner').classList.add('hidden');
+      document.getElementById('input-section-title').innerHTML = '<span class="w-1.5 h-5 bg-emerald-400 rounded-full"></span>新規対局の記録';
+      document.getElementById('btn-save-match').textContent = '対局結果を登録する';
+      document.getElementById('match-memo').value = '';
+      document.getElementById('match-hands').value = '';
+      renderPlayerInputs();
+      updateInputPreview();
+    }
+
+    document.getElementById('btn-cancel-edit').addEventListener('click', exitEditMode);
+
+    function startEditMatch(matchId) {
+      const m = state.matches.find(x => x.id === matchId);
+      if (!m) return;
+      editingMatchId = matchId;
+      currentFormat = m.format || '東風戦';
+      document.getElementById('match-date').value = m.date || '';
+      document.getElementById('match-memo').value = m.memo || '';
+      document.getElementById('match-hands').value = m.hands > 0 ? m.hands : '';
+      renderFormatToggle();
+
+      const bySeat = [...m.results].sort((a, b) => (a.seat ?? 0) - (b.seat ?? 0));
+      const hasBadge = bySeat.some(r => r.yakitori || r.sanbaiman || r.yakuman);
+      if (hasBadge) {
+        showBadgeRow = true;
+        renderSupportBarButtons();
+      }
+      renderPlayerInputs(bySeat);
+      updateInputPreview();
+
+      document.getElementById('edit-mode-banner').classList.remove('hidden');
+      document.getElementById('edit-mode-label').textContent = `${m.date} の対局を編集中`;
+      document.getElementById('input-section-title').innerHTML = '<span class="w-1.5 h-5 bg-amber-400 rounded-full"></span>対局データの編集';
+      document.getElementById('btn-save-match').textContent = 'この内容で上書き保存する';
+      switchTab('input');
+    }
+
+    document.getElementById('btn-save-match').addEventListener('click', () => {
+      closeCustomKeypad();
+      const entries = getCurrentEntriesFromForm();
+      const names = entries.map(e => e.name);
+      if (new Set(names).size !== entries.length) {
+        showToast('プレイヤー名が重複しています', 'error');
+        return;
+      }
+
+      const expectedTotal = state.rule.startScore * entries.length;
+      const actualTotal = entries.reduce((sum, e) => sum + e.score, 0);
+
+      const saveAction = () => {
+        const handsInput = document.getElementById('match-hands').value;
+        const hands = handsInput ? parseInt(handsInput, 10) : 0;
+        const memo = document.getElementById('match-memo').value.trim();
+        const dateVal = document.getElementById('match-date').value || new Date().toISOString().slice(0, 10);
+        const calcRule = { ...state.rule, playerCount: entries.length, uma: [...state.rule.uma] };
+        const results = calculateMatchResults(entries, calcRule);
+
+        if (editingMatchId) {
+          const idx = state.matches.findIndex(m => m.id === editingMatchId);
+          if (idx !== -1) {
+            const prevMatch = JSON.parse(JSON.stringify(state.matches[idx]));
+            const updated = {
+              id: editingMatchId,
+              date: dateVal,
+              format: currentFormat,
+              playerCount: entries.length,
+              hands: isNaN(hands) ? 0 : hands,
+              memo,
+              rule: calcRule,
+              results
+            };
+            state.matches[idx] = updated;
+            saveState();
+            updateHeader();
+            exitEditMode();
+            showPostSaveBar('✅ 対局データを更新しました', { type: 'edit', match: updated, prevMatch });
+          }
+        } else {
+          const match = {
+            id: 'm_' + Date.now(),
+            date: dateVal,
+            format: currentFormat,
+            playerCount: entries.length,
+            hands: isNaN(hands) ? 0 : hands,
+            memo,
+            rule: calcRule,
+            results
+          };
+          state.matches.push(match);
+          saveState();
+          updateHeader();
+
+          manualTouchedSeats.clear();
+          document.querySelectorAll('.input-player-score').forEach(el => {
+            el.value = toDisplayScore(state.rule.startScore);
+          });
+          document.getElementById('match-memo').value = '';
+          document.getElementById('match-hands').value = '';
+          document.querySelectorAll('.input-win, .input-deal, .input-riichi').forEach(el => el.value = 0);
+          document.querySelectorAll('.btn-badge-toggle').forEach(btn => {
+            btn.dataset.active = '0';
+            updateBadgeButtonStyle(btn);
+          });
+          updateInputPreview();
+          showPostSaveBar('✅ 対局結果を登録しました', { type: 'add', match });
+        }
+      };
+
+      if (actualTotal !== expectedTotal) {
+        showConfirm(
+          '合計点数が一致しません',
+          `合計が ${actualTotal.toLocaleString()}点（基準 ${expectedTotal.toLocaleString()}点）です。供託等がある場合を除き入力ミスの可能性があります。このまま登録しますか？`,
+          saveAction
+        );
+      } else {
+        saveAction();
+      }
+    });
+
+    // =========================================================================
+    // 2. 成績・ランキングタブ
+    // =========================================================================
+    document.querySelectorAll('.stats-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        statsFilter = btn.dataset.filter;
+        document.querySelectorAll('.stats-filter-btn').forEach(b => {
+          b.className = b.dataset.filter === statsFilter
+            ? 'stats-filter-btn py-2 sm:px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-emerald-800 text-white'
+            : 'stats-filter-btn py-2 sm:px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-slate-200';
+        });
+        renderStats();
+      });
+    });
+
+    document.getElementById('stats-date-filter').addEventListener('change', (e) => {
+      statsDateFilter = e.target.value;
+      renderStats();
+    });
+
+    document.getElementById('btn-reset-date-filter').addEventListener('click', () => {
+      statsDateFilter = 'all';
+      renderStats();
+    });
+
+    document.querySelectorAll('.stats-subtab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentStatsSubtab = btn.dataset.subtab;
+        document.querySelectorAll('.stats-subtab-btn').forEach(b => {
+          b.className = b.dataset.subtab === currentStatsSubtab
+            ? 'stats-subtab-btn py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-emerald-800 text-white shadow'
+            : 'stats-subtab-btn py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-slate-200';
+        });
+        document.querySelectorAll('.stats-sub-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`stats-sub-${currentStatsSubtab}`).classList.remove('hidden');
+
+        if (currentStatsSubtab === 'overview') {
+          renderPointsChart(lastFilteredMatches, lastAggList.map(p => p.name));
+        } else if (currentStatsSubtab === 'player') {
+          renderPlayerDetailAndRivalry(lastFilteredMatches, lastAggList);
+        }
+      });
+    });
+
+    document.getElementById('detail-player-select').addEventListener('change', (e) => {
+      selectedDetailPlayer = e.target.value;
+      renderPlayerDetailAndRivalry(lastFilteredMatches, lastAggList);
+    });
+
+    document.querySelectorAll('.chart-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        pointsChartMode = btn.dataset.chartMode;
+        document.querySelectorAll('.chart-mode-btn').forEach(b => {
+          b.className = b.dataset.chartMode === pointsChartMode
+            ? 'chart-mode-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-800 text-white transition-all'
+            : 'chart-mode-btn px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition-all';
+        });
+        renderPointsChart(lastFilteredMatches, lastAggList.map(p => p.name));
+      });
+    });
+
+    function getFormatFilteredMatches() {
+      return state.matches.filter(m => {
+        const pc = m.playerCount || m.results.length;
+        if (statsFilter === 'all') return true;
+        if (statsFilter === '3人戦') return pc === 3;
+        return m.format === statsFilter && pc === 4;
+      });
+    }
+
+    function updateDateFilterOptions(formatMatches) {
+      const sel = document.getElementById('stats-date-filter');
+      const dayCounts = {};
+      const monthCounts = {};
+      formatMatches.forEach(m => {
+        const d = m.date || '不明';
+        dayCounts[d] = (dayCounts[d] || 0) + 1;
+        if (d.length >= 7) {
+          const ym = d.slice(0, 7);
+          monthCounts[ym] = (monthCounts[ym] || 0) + 1;
+        }
+      });
+
+      const months = Object.keys(monthCounts).sort().reverse();
+      const days = Object.keys(dayCounts).sort().reverse();
+
+      let html = `<option value="all">全期間（${formatMatches.length}戦）</option>`;
+      if (months.length > 0) {
+        html += `<optgroup label="月別">${months.map(ym => `<option value="month:${ym}">${ym}（${monthCounts[ym]}戦）</option>`).join('')}</optgroup>`;
+      }
+      if (days.length > 0) {
+        html += `<optgroup label="日別">${days.map(d => `<option value="day:${d}">${d}（${dayCounts[d]}戦）</option>`).join('')}</optgroup>`;
+      }
+      sel.innerHTML = html;
+
+      const validValues = new Set(['all', ...months.map(m => 'month:' + m), ...days.map(d => 'day:' + d)]);
+      if (!validValues.has(statsDateFilter)) statsDateFilter = 'all';
+      sel.value = statsDateFilter;
+      document.getElementById('btn-reset-date-filter').classList.toggle('hidden', statsDateFilter === 'all');
+    }
+
+    function getCurrentPeriodLabel() {
+      if (statsDateFilter === 'all') return '全期間';
+      if (statsDateFilter.startsWith('month:')) return statsDateFilter.slice(6) + ' 月間';
+      if (statsDateFilter.startsWith('day:')) return statsDateFilter.slice(4);
+      return statsDateFilter;
+    }
+
+    function renderStats() {
+      const formatMatches = getFormatFilteredMatches();
+      updateDateFilterOptions(formatMatches);
+
+      const filtered = formatMatches.filter(m => {
+        if (statsDateFilter === 'all') return true;
+        if (statsDateFilter.startsWith('month:')) return (m.date || '').startsWith(statsDateFilter.slice(6));
+        if (statsDateFilter.startsWith('day:')) return (m.date || '') === statsDateFilter.slice(4);
+        return true;
+      });
+
+      lastFilteredMatches = filtered;
+      document.getElementById('stats-summary-label').textContent = `集計対象: ${filtered.length}戦`;
+
+      // 集計
+      const agg = {};
+      filtered.forEach(m => {
+        const pc = m.playerCount || m.results.length;
+        const retScore = (m.rule && m.rule.returnScore) || state.rule.returnScore;
+        m.results.forEach(r => {
+          if (!agg[r.name]) {
+            agg[r.name] = {
+              name: r.name,
+              games: 0,
+              totalPt: 0,
+              sumRank: 0,
+              sumScore: 0,
+              ranks: [0, 0, 0, 0],
+              lastCount: 0,
+              bigTopCount: 0,
+              floatCount: 0,
+              tobiCount: 0,
+              yakitoriCount: 0,
+              sanbaimanCount: 0,
+              yakumanCount: 0,
+              hands: 0,
+              wins: 0,
+              deals: 0,
+              riichi: 0,
+              curTopStreak: 0,
+              maxTopStreak: 0,
+              curRentaiStreak: 0,
+              maxRentaiStreak: 0,
+              curNoLastStreak: 0,
+              maxNoLastStreak: 0,
+              bestScore: -Infinity,
+              bestDate: '',
+              worstScore: Infinity,
+              worstDate: ''
+            };
+          }
+          const a = agg[r.name];
+          a.games++;
+          a.totalPt += r.point;
+          a.sumRank += (r.rankForAvg || r.rank);
+          a.sumScore += r.score;
+          a.ranks[Math.min(3, Math.max(0, r.rank - 1))]++;
+          const isLast = r.rank === pc;
+          if (isLast) a.lastCount++;
+          if (r.score >= 40000) a.bigTopCount++;
+          if (r.score >= retScore) a.floatCount++;
+          if (r.score < 0) a.tobiCount++;
+          if (r.yakitori) a.yakitoriCount++;
+          if (r.sanbaiman) a.sanbaimanCount++;
+          if (r.yakuman) a.yakumanCount++;
+
+          if (r.score > a.bestScore) { a.bestScore = r.score; a.bestDate = m.date; }
+          if (r.score < a.worstScore) { a.worstScore = r.score; a.worstDate = m.date; }
+
+          if (r.rank === 1) { a.curTopStreak++; a.maxTopStreak = Math.max(a.maxTopStreak, a.curTopStreak); } else { a.curTopStreak = 0; }
+          if (r.rank <= 2) { a.curRentaiStreak++; a.maxRentaiStreak = Math.max(a.maxRentaiStreak, a.curRentaiStreak); } else { a.curRentaiStreak = 0; }
+          if (!isLast) { a.curNoLastStreak++; a.maxNoLastStreak = Math.max(a.maxNoLastStreak, a.curNoLastStreak); } else { a.curNoLastStreak = 0; }
+
+          if (m.hands > 0) {
+            a.hands += m.hands;
+            a.wins += (r.wins || 0);
+            a.deals += (r.deals || 0);
+            a.riichi += (r.riichi || 0);
+          }
+        });
+      });
+
+      const list = Object.values(agg).sort((a, b) => b.totalPt - a.totalPt);
+      lastAggList = list;
+
+      const hasRate = Number(state.rule.rate || 0) > 0;
+      const rateTh = document.getElementById('th-rate-col');
+      if (rateTh) rateTh.classList.toggle('hidden', !hasRate);
+
+      const tbody = document.getElementById('ranking-tbody');
+      const mobileCards = document.getElementById('ranking-cards-mobile');
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="13" class="py-8 text-center text-slate-500">該当する対局データがありません</td></tr>`;
+        mobileCards.innerHTML = `<div class="py-8 text-center text-slate-500 text-sm">該当する対局データがありません</div>`;
+      } else {
+        tbody.innerHTML = list.map((p, idx) => {
+          const ptCls = p.totalPt > 0 ? 'text-emerald-400' : (p.totalPt < 0 ? 'text-rose-400' : 'text-slate-300');
+          const avgRank = (p.sumRank / p.games).toFixed(2);
+          const topRate = ((p.ranks[0] / p.games) * 100).toFixed(1) + '%';
+          const rentaiRate = (((p.ranks[0] + p.ranks[1]) / p.games) * 100).toFixed(1) + '%';
+          const noLastRate = (((p.games - p.lastCount) / p.games) * 100).toFixed(1) + '%';
+          const avgScore = Math.round(p.sumScore / p.games).toLocaleString();
+          const winRate = p.hands > 0 ? ((p.wins / p.hands) * 100).toFixed(1) + '%' : '-';
+          const dealRate = p.hands > 0 ? ((p.deals / p.hands) * 100).toFixed(1) + '%' : '-';
+          const riichiRate = p.hands > 0 ? ((p.riichi / p.hands) * 100).toFixed(1) + '%' : '-';
+          const medal = idx === 0 ? '🥇 ' : idx === 1 ? '🥈 ' : idx === 2 ? '🥉 ' : '';
+          const streakBadge = p.curTopStreak >= 2
+            ? `<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-700/60">🔥${p.curTopStreak}連勝</span>`
+            : (p.curRentaiStreak >= 3
+              ? `<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-700/60">✨${p.curRentaiStreak}連対</span>`
+              : (p.curNoLastStreak >= 4 ? `<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-sky-950/90 text-sky-300 border border-sky-700/60">🛡️${p.curNoLastStreak}ラス無</span>` : ''));
+
+          return `
+            <tr class="hover:bg-emerald-950/30 transition-colors">
+              <td class="py-2.5 pr-2 font-bold text-slate-300">${medal}${idx + 1}</td>
+              <td class="py-2.5 px-2 font-semibold text-slate-100">${escapeHtml(p.name)}${streakBadge}</td>
+              <td class="py-2.5 px-2 text-right font-mono text-slate-300">${p.games}</td>
+              <td class="py-2.5 px-2 text-right font-mono font-bold ${ptCls}">${formatPt(p.totalPt)}</td>
+              <td class="py-2.5 px-2 text-right font-mono text-slate-300 ${hasRate ? '' : 'hidden'}">${formatRateVal(p.totalPt)}</td>
+              <td class="py-2.5 px-2 text-right font-mono text-slate-300">${avgRank}</td>
+              <td class="py-2.5 px-2 text-right font-mono text-amber-300">${topRate}</td>
+              <td class="py-2.5 px-2 text-right font-mono text-emerald-300">${rentaiRate}</td>
+              <td class="py-2.5 px-2 text-right font-mono text-sky-300">${noLastRate}</td>
+              <td class="py-2.5 px-2 text-right font-mono text-slate-300">${avgScore}</td>
+              <td class="py-2.5 px-2 text-right font-mono text-slate-300">${winRate}</td>
+              <td class="py-2.5 px-2 text-right font-mono text-slate-300">${dealRate}</td>
+              <td class="py-2.5 pl-2 text-right font-mono text-slate-300">${riichiRate}</td>
+            </tr>
+          `;
+        }).join('');
+
+        mobileCards.innerHTML = list.map((p, idx) => {
+          const ptCls = p.totalPt > 0 ? 'text-emerald-400' : (p.totalPt < 0 ? 'text-rose-400' : 'text-slate-300');
+          const avgRank = (p.sumRank / p.games).toFixed(2);
+          const topRate = ((p.ranks[0] / p.games) * 100).toFixed(0) + '%';
+          const noLastRate = (((p.games - p.lastCount) / p.games) * 100).toFixed(0) + '%';
+          const avgScore = Math.round(p.sumScore / p.games).toLocaleString();
+          const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}位`;
+          const rateStr = formatRateVal(p.totalPt);
+          const streakBadge = p.curTopStreak >= 2
+            ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-700/60">🔥${p.curTopStreak}連勝</span>`
+            : (p.curRentaiStreak >= 3
+              ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-700/60">✨${p.curRentaiStreak}連対</span>`
+              : (p.curNoLastStreak >= 4 ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950/90 text-sky-300 border border-sky-700/60">🛡️${p.curNoLastStreak}ラス無</span>` : ''));
+
+          return `
+            <div class="bg-[#0c1614] rounded-xl p-3 border border-emerald-900/50 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-sm font-bold w-6 text-center shrink-0">${medal}</span>
+                  <span class="font-bold text-slate-100 truncate">${escapeHtml(p.name)}</span>
+                  ${streakBadge}
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="font-mono font-bold text-base ${ptCls}">${formatPt(p.totalPt)}<span class="text-[11px] font-normal ml-0.5">pt</span></div>
+                  ${rateStr ? `<div class="text-[11px] font-mono text-slate-400">${rateStr}</div>` : ''}
+                </div>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5 text-center bg-[#08100e] rounded-lg p-1.5 border border-emerald-950/80 text-[11px]">
+                <div><div class="text-slate-500 text-[10px]">平均順位</div><div class="font-mono font-bold text-slate-200">${avgRank}</div></div>
+                <div><div class="text-slate-500 text-[10px]">トップ率</div><div class="font-mono font-bold text-amber-300">${topRate}</div></div>
+                <div><div class="text-slate-500 text-[10px]">ラス回避</div><div class="font-mono font-bold text-sky-300">${noLastRate}</div></div>
+                <div><div class="text-slate-500 text-[10px]">平均点</div><div class="font-mono font-bold text-slate-200">${avgScore}</div></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      renderPointsChart(filtered, list.map(p => p.name));
+      renderRankDistribution(list);
+      renderRecordsAndHallOfFame(filtered, list);
+      renderPlayerDetailAndRivalry(filtered, list);
+      renderDailySummary(formatMatches);
+    }
+
+    function renderPointsChart(matches, playerNames) {
+      const canvas = document.getElementById('points-chart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (pointsChartInstance) {
+        pointsChartInstance.destroy();
+        pointsChartInstance = null;
+      }
+      if (playerNames.length === 0) return;
+
+      let labels = [];
+      const running = {};
+      playerNames.forEach(name => running[name] = [0]);
+
+      if (pointsChartMode === 'daily') {
+        const byDate = {};
+        matches.forEach(m => {
+          const d = m.date || '不明';
+          if (!byDate[d]) byDate[d] = [];
+          byDate[d].push(m);
+        });
+        const sortedDates = Object.keys(byDate).sort();
+        labels = ['開始', ...sortedDates.map(d => d.length >= 10 ? d.slice(5) : d)];
+        sortedDates.forEach(d => {
+          const dayMatches = byDate[d];
+          playerNames.forEach(name => {
+            const prev = running[name][running[name].length - 1];
+            let dayDelta = 0;
+            dayMatches.forEach(m => {
+              const found = m.results.find(r => r.name === name);
+              if (found) dayDelta += found.point;
+            });
+            running[name].push(round1(prev + dayDelta));
+          });
+        });
+      } else {
+        labels = ['開始', ...matches.map((m, i) => `${i + 1}戦`)];
+        matches.forEach(m => {
+          playerNames.forEach(name => {
+            const prev = running[name][running[name].length - 1];
+            const found = m.results.find(r => r.name === name);
+            running[name].push(round1(prev + (found ? found.point : 0)));
+          });
+        });
+      }
+
+      const pointCount = labels.length - 1;
+      const datasets = playerNames.map((name, idx) => ({
+        label: name,
+        data: running[name],
+        borderColor: PLAYER_COLORS[idx % PLAYER_COLORS.length],
+        backgroundColor: PLAYER_COLORS[idx % PLAYER_COLORS.length],
+        borderWidth: 2.5,
+        tension: 0.25,
+        pointRadius: pointCount > 20 ? 1.5 : 3.5,
+        pointHoverRadius: 5,
+        fill: false
+      }));
+
+      pointsChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 }, boxWidth: 12 } },
+            tooltip: {
+              backgroundColor: '#0b1412',
+              borderColor: '#1e332d',
+              borderWidth: 1,
+              titleColor: '#f8fafc',
+              bodyColor: '#e2e8f0'
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(30, 51, 45, 0.5)' } },
+            y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(30, 51, 45, 0.5)' } }
+          }
+        }
+      });
+    }
+
+    function renderRankDistribution(list) {
+      const container = document.getElementById('rank-distribution-container');
+      if (list.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">データがありません</p>';
+        return;
+      }
+      container.innerHTML = list.map(p => {
+        const pct = p.ranks.map(c => (c / p.games) * 100);
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="font-semibold text-slate-200">${escapeHtml(p.name)}</span>
+              <span class="text-slate-400 font-mono">${p.ranks.map((c, i) => `${i + 1}着:${c}`).join(' / ')}</span>
+            </div>
+            <div class="w-full h-5 rounded-lg overflow-hidden flex bg-[#0a1412] border border-emerald-950">
+              ${pct[0] > 0 ? `<div style="width:${pct[0]}%" class="bg-amber-400 text-[#0b1412] text-[10px] font-bold flex items-center justify-center">${pct[0] >= 12 ? Math.round(pct[0]) + '%' : ''}</div>` : ''}
+              ${pct[1] > 0 ? `<div style="width:${pct[1]}%" class="bg-emerald-400 text-[#0b1412] text-[10px] font-bold flex items-center justify-center">${pct[1] >= 12 ? Math.round(pct[1]) + '%' : ''}</div>` : ''}
+              ${pct[2] > 0 ? `<div style="width:${pct[2]}%" class="bg-sky-400 text-[#0b1412] text-[10px] font-bold flex items-center justify-center">${pct[2] >= 12 ? Math.round(pct[2]) + '%' : ''}</div>` : ''}
+              ${pct[3] > 0 ? `<div style="width:${pct[3]}%" class="bg-rose-400 text-[#0b1412] text-[10px] font-bold flex items-center justify-center">${pct[3] >= 12 ? Math.round(pct[3]) + '%' : ''}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRecordsAndHallOfFame(matches, list) {
+      const grid = document.getElementById('records-grid');
+      const hofList = document.getElementById('hall-of-fame-list');
+      const hofCount = document.getElementById('hof-count');
+
+      if (list.length === 0) {
+        grid.innerHTML = '<div class="col-span-2 sm:col-span-3 text-center text-xs text-slate-500 py-4">データがありません</div>';
+        hofList.innerHTML = '<div class="text-xs text-slate-500 text-center py-2">記録がありません</div>';
+        hofCount.textContent = '0件';
+        return;
+      }
+
+      const best = [...list].sort((a, b) => b.bestScore - a.bestScore)[0];
+      const worst = [...list].sort((a, b) => a.worstScore - b.worstScore)[0];
+      const maxTop = [...list].sort((a, b) => b.maxTopStreak - a.maxTopStreak)[0];
+      const maxNoLast = [...list].sort((a, b) => b.maxNoLastStreak - a.maxNoLastStreak)[0];
+      const tobiKing = [...list].sort((a, b) => b.tobiCount - a.tobiCount)[0];
+      const ykKing = [...list].sort((a, b) => b.yakitoriCount - a.yakitoriCount)[0];
+
+      const cards = [
+        { icon: '🏆', title: '最高得点', val: `${best.bestScore.toLocaleString()}点`, sub: `${best.name} (${best.bestDate})`, cls: 'text-amber-300' },
+        { icon: '💀', title: '最低得点', val: `${worst.worstScore.toLocaleString()}点`, sub: `${worst.name} (${worst.worstDate})`, cls: 'text-rose-300' },
+        { icon: '🔥', title: '最大連トップ', val: `${maxTop.maxTopStreak}連勝`, sub: maxTop.maxTopStreak > 0 ? maxTop.name : '-', cls: 'text-orange-300' },
+        { icon: '🛡️', title: '連続ラス回避', val: `${maxNoLast.maxNoLastStreak}戦`, sub: maxNoLast.maxNoLastStreak > 0 ? maxNoLast.name : '-', cls: 'text-sky-300' },
+        { icon: '💥', title: 'トビ回数', val: `${tobiKing.tobiCount}回`, sub: tobiKing.tobiCount > 0 ? tobiKing.name : '該当なし', cls: 'text-rose-300' },
+        { icon: '🐔', title: '焼鳥回数', val: `${ykKing.yakitoriCount}回`, sub: ykKing.yakitoriCount > 0 ? ykKing.name : '該当なし', cls: 'text-amber-200' }
+      ];
+
+      grid.innerHTML = cards.map(c => `
+        <div class="bg-[#0b1412] rounded-xl p-2.5 border border-emerald-950 space-y-0.5">
+          <div class="text-[11px] text-slate-400">${c.icon} ${c.title}</div>
+          <div class="font-mono font-bold text-sm sm:text-base ${c.cls}">${c.val}</div>
+          <div class="text-[11px] text-slate-300 truncate">${escapeHtml(c.sub)}</div>
+        </div>
+      `).join('');
+
+      const hofItems = [];
+      [...matches].reverse().forEach(m => {
+        m.results.forEach(r => {
+          if (r.yakuman) hofItems.push({ type: '🀄 役満', cls: 'bg-rose-950/80 text-rose-200 border-rose-600/60', name: r.name, date: m.date, score: r.score, memo: m.memo });
+          if (r.sanbaiman) hofItems.push({ type: '🔥 三倍満', cls: 'bg-orange-950/80 text-orange-200 border-orange-600/60', name: r.name, date: m.date, score: r.score, memo: m.memo });
+        });
+      });
+      hofCount.textContent = `${hofItems.length}件`;
+      if (hofItems.length === 0) {
+        hofList.innerHTML = '<div class="text-xs text-slate-500 text-center py-2">まだ殿堂入りの記録はありません</div>';
+      } else {
+        hofList.innerHTML = hofItems.map(item => `
+          <div class="bg-[#0b1412] rounded-xl p-2.5 border border-emerald-950 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border ${item.cls}">${item.type}</span>
+                <span class="text-xs font-bold text-slate-100 truncate">${escapeHtml(item.name)}</span>
+              </div>
+              ${item.memo ? `<div class="text-[11px] text-slate-400 truncate mt-1">💬 ${escapeHtml(item.memo)}</div>` : ''}
+            </div>
+            <div class="text-right shrink-0 font-mono">
+              <div class="text-xs font-bold text-amber-300">${item.score.toLocaleString()}点</div>
+              <div class="text-[10px] text-slate-500">${item.date}</div>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderPlayerDetailAndRivalry(matches, list) {
+      const sel = document.getElementById('detail-player-select');
+      const detailBox = document.getElementById('detailed-player-stats');
+      const rivalryBox = document.getElementById('rivalry-container');
+      const radarSec = document.getElementById('radar-section');
+
+      if (list.length === 0) {
+        sel.innerHTML = '<option value="">データなし</option>';
+        radarSec.classList.add('hidden');
+        detailBox.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">データがありません</p>';
+        rivalryBox.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">データがありません</p>';
+        return;
+      }
+
+      radarSec.classList.remove('hidden');
+      const names = list.map(p => p.name);
+      if (!selectedDetailPlayer || !names.includes(selectedDetailPlayer)) {
+        selectedDetailPlayer = names[0];
+      }
+      sel.innerHTML = names.map(n => `<option value="${escapeHtml(n)}" ${n === selectedDetailPlayer ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
+
+      const p = list.find(x => x.name === selectedDetailPlayer);
+      if (!p) return;
+
+      // レーダーチャート指標（0〜100）
+      const clamp = v => Math.max(10, Math.min(100, Math.round(v)));
+      const atkScore = clamp((p.ranks[0] / p.games) * 220);
+      const defScore = clamp(((p.games - p.lastCount) / p.games) * 105);
+      const burstScore = clamp((p.bigTopCount / p.games) * 260 + (p.yakumanCount * 20));
+      const stabScore = clamp(((p.ranks[0] + p.ranks[1]) / p.games) * 135);
+      const avgScoreVal = p.sumScore / p.games;
+      const handScore = clamp(((avgScoreVal - 16000) / 22000) * 100);
+      const radarData = [atkScore, defScore, burstScore, stabScore, handScore];
+
+      let title = '⚖️ バランス雀士';
+      let desc = '攻守のバランスが整ったオールラウンダータイプです。';
+      if (burstScore >= 75 && atkScore >= 65) {
+        title = '🔥 豪腕アタッカー';
+        desc = 'トップ奪取力と爆発力が抜群！卓を支配する攻撃型です。';
+      } else if (defScore >= 82 && stabScore >= 65) {
+        title = '🛡️ 鉄壁の守備職人';
+        desc = 'ラス回避と連対の安定感が光る、大崩れしない実力派です。';
+      } else if (burstScore >= 75) {
+        title = '⚡ 一撃必殺のギャンブラー';
+        desc = '高打点と大トップで流れを一気に引き寄せるロマン派です。';
+      } else if (atkScore >= 70) {
+        title = '👑 トップハンター';
+        desc = '勝負どころでしっかり1着をもぎ取る決定力の持ち主です。';
+      } else if (defScore >= 80) {
+        title = '🐢 不沈艦ディフェンダー';
+        desc = 'とにかくラスを引かない堅実な打ち回しでポイントを積み上げます。';
+      }
+
+      document.getElementById('player-title-badge').textContent = title;
+      document.getElementById('player-title-desc').textContent = desc;
+      const pillLabels = ['攻撃', '守備', '爆発', '安定', '得点'];
+      document.getElementById('radar-score-pills').innerHTML = pillLabels.map((lbl, idx) => `
+        <div class="bg-[#08100e] rounded-lg py-1 border border-emerald-950">
+          <div class="text-[9px] text-slate-400">${lbl}</div>
+          <div class="font-mono font-bold text-xs text-emerald-300">${radarData[idx]}</div>
+        </div>
+      `).join('');
+
+      const rCanvas = document.getElementById('style-radar-chart');
+      if (rCanvas) {
+        if (radarChartInstance) {
+          radarChartInstance.destroy();
+          radarChartInstance = null;
+        }
+        radarChartInstance = new Chart(rCanvas.getContext('2d'), {
+          type: 'radar',
+          data: {
+            labels: pillLabels,
+            datasets: [{
+              label: p.name,
+              data: radarData,
+              backgroundColor: 'rgba(52, 211, 153, 0.22)',
+              borderColor: '#34d399',
+              pointBackgroundColor: '#fbbf24',
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              r: {
+                min: 0,
+                max: 100,
+                ticks: { display: false, stepSize: 25 },
+                grid: { color: 'rgba(52, 211, 153, 0.18)' },
+                angleLines: { color: 'rgba(52, 211, 153, 0.18)' },
+                pointLabels: { color: '#cbd5e1', font: { size: 11, weight: 'bold' } }
+              }
+            }
+          }
+        });
+      }
+
+      // 詳細スタッツ & 席順別成績
+      const seatStats = [0, 1, 2, 3].map(s => ({ seat: s, games: 0, sumRank: 0, top: 0, pt: 0 }));
+      matches.forEach(m => {
+        const found = m.results.find(r => r.name === selectedDetailPlayer);
+        if (found && found.seat >= 0 && found.seat <= 3) {
+          const st = seatStats[found.seat];
+          st.games++;
+          st.sumRank += (found.rankForAvg || found.rank);
+          if (found.rank === 1) st.top++;
+          st.pt += found.point;
+        }
+      });
+
+      const pctStr = cnt => ((cnt / p.games) * 100).toFixed(1) + '%';
+      detailBox.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          <div class="bg-[#0b1412] rounded-xl p-2.5 border border-emerald-950">
+            <div class="text-[11px] text-slate-400">大トップ率 (4万+)</div>
+            <div class="font-mono font-bold text-amber-300 text-sm mt-0.5">${pctStr(p.bigTopCount)}</div>
+          </div>
+          <div class="bg-[#0b1412] rounded-xl p-2.5 border border-emerald-950">
+            <div class="text-[11px] text-slate-400">浮き率 (返し点+)</div>
+            <div class="font-mono font-bold text-emerald-300 text-sm mt-0.5">${pctStr(p.floatCount)}</div>
+          </div>
+          <div class="bg-[#0b1412] rounded-xl p-2.5 border border-emerald-950">
+            <div class="text-[11px] text-slate-400">飛び率 (0点未満)</div>
+            <div class="font-mono font-bold text-rose-300 text-sm mt-0.5">${pctStr(p.tobiCount)}</div>
+          </div>
+          <div class="bg-[#0b1412] rounded-xl p-2.5 border border-emerald-950">
+            <div class="text-[11px] text-slate-400">焼鳥率</div>
+            <div class="font-mono font-bold text-amber-200 text-sm mt-0.5">${pctStr(p.yakitoriCount)}</div>
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="text-xs font-bold text-slate-300">席順別成績（起家スタート別）</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${seatStats.map(s => {
+              const ptCls = s.pt > 0 ? 'text-emerald-400' : (s.pt < 0 ? 'text-rose-400' : 'text-slate-300');
+              return `
+                <div class="bg-[#0b1412] rounded-xl p-2.5 border border-emerald-950">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold text-emerald-300">${SEAT_LABELS[s.seat].label}家</span>
+                    <span class="text-[11px] text-slate-500 font-mono">${s.games}戦</span>
+                  </div>
+                  ${s.games > 0 ? `
+                    <div class="font-mono font-bold text-sm mt-1 ${ptCls}">${formatPt(s.pt)}</div>
+                    <div class="text-[10px] text-slate-400 font-mono mt-0.5">平均 ${(s.sumRank / s.games).toFixed(2)} / 1着 ${Math.round((s.top / s.games) * 100)}%</div>
+                  ` : '<div class="text-[11px] text-slate-600 mt-1">対局なし</div>'}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      // ライバル相性
+      const rivals = {};
+      matches.forEach(m => {
+        const me = m.results.find(r => r.name === selectedDetailPlayer);
+        if (!me) return;
+        m.results.forEach(op => {
+          if (op.name === selectedDetailPlayer) return;
+          if (!rivals[op.name]) rivals[op.name] = { name: op.name, games: 0, wins: 0, losses: 0, sumMyRank: 0 };
+          const rv = rivals[op.name];
+          rv.games++;
+          rv.sumMyRank += (me.rankForAvg || me.rank);
+          if (me.rank < op.rank) rv.wins++;
+          else if (me.rank > op.rank) rv.losses++;
+        });
+      });
+
+      const rivalList = Object.values(rivals).sort((a, b) => (b.wins / b.games) - (a.wins / a.games));
+      if (rivalList.length === 0) {
+        rivalryBox.innerHTML = '<p class="text-xs text-slate-500 text-center py-3">同卓データがありません</p>';
+      } else {
+        rivalryBox.innerHTML = rivalList.map(rv => {
+          const winRate = Math.round((rv.wins / rv.games) * 100);
+          const tag = winRate >= 60
+            ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60">好相性</span>'
+            : (winRate <= 40 ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-700/60">天敵</span>' : '');
+          return `
+            <div class="bg-[#0b1412] rounded-xl p-2.5 border border-emerald-950 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-xs font-bold text-slate-200 truncate">vs ${escapeHtml(rv.name)}</span>
+                ${tag}
+              </div>
+              <div class="text-right font-mono shrink-0">
+                <span class="text-xs font-bold ${winRate >= 50 ? 'text-emerald-400' : 'text-rose-400'}">${rv.wins}勝${rv.losses}敗 (${winRate}%)</span>
+                <div class="text-[10px] text-slate-400">同卓平均 ${(rv.sumMyRank / rv.games).toFixed(2)}位</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderDailySummary(formatMatches) {
+      const container = document.getElementById('daily-summary-container');
+      if (formatMatches.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">データがありません</p>';
+        return;
+      }
+
+      const byDate = {};
+      formatMatches.forEach(m => {
+        const d = m.date || '不明';
+        if (!byDate[d]) byDate[d] = { date: d, count: 0, players: {} };
+        byDate[d].count++;
+        m.results.forEach(r => {
+          byDate[d].players[r.name] = round1((byDate[d].players[r.name] || 0) + r.point);
+        });
+      });
+
+      const days = Object.values(byDate).sort((a, b) => b.date.localeCompare(a.date));
+      container.innerHTML = days.map(day => {
+        const ranked = Object.entries(day.players)
+          .map(([name, pt]) => ({ name, pt }))
+          .sort((a, b) => b.pt - a.pt);
+        const top = ranked[0];
+        return `
+          <button type="button" data-jump-date="${escapeHtml(day.date)}" class="btn-jump-date w-full text-left bg-[#0b1412] hover:bg-emerald-950/30 rounded-xl p-3 border border-emerald-950 transition-all active:scale-[0.99] space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-bold text-xs sm:text-sm text-emerald-300">${escapeHtml(day.date)}</span>
+                <span class="text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded">${day.count}戦</span>
+              </div>
+              ${top ? `<span class="text-xs font-semibold text-amber-300">👑 ${escapeHtml(top.name)} ${formatPt(top.pt)}</span>` : ''}
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${ranked.map(p => {
+                const ptCls = p.pt > 0 ? 'text-emerald-400' : (p.pt < 0 ? 'text-rose-400' : 'text-slate-300');
+                const rateStr = formatRateVal(p.pt);
+                return `<span class="text-[11px] bg-[#111d1a] border border-emerald-950 px-2 py-0.5 rounded-lg font-mono"><span class="font-sans text-slate-300 mr-1">${escapeHtml(p.name)}</span><span class="font-bold ${ptCls}">${formatPt(p.pt)}</span>${rateStr ? `<span class="text-slate-500 ml-1">(${rateStr})</span>` : ''}</span>`;
+              }).join('')}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.btn-jump-date').forEach(btn => {
+        btn.addEventListener('click', () => {
+          statsDateFilter = 'day:' + btn.dataset.jumpDate;
+          currentStatsSubtab = 'overview';
+          document.querySelectorAll('.stats-subtab-btn').forEach(b => {
+            b.className = b.dataset.subtab === 'overview'
+              ? 'stats-subtab-btn py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-emerald-800 text-white shadow'
+              : 'stats-subtab-btn py-2.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-slate-200';
+          });
+          document.querySelectorAll('.stats-sub-panel').forEach(p => p.classList.add('hidden'));
+          document.getElementById('stats-sub-overview').classList.remove('hidden');
+          renderStats();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    // LINE共有コピー & リザルト画像生成
+    function buildMatchLineText(m) {
+      const medals = ['🥇', '🥈', '🥉', '4️⃣'];
+      const lines = [`🀄 ${m.date} ${m.format}（${m.playerCount || m.results.length}人戦）`];
+      m.results.forEach(r => {
+        const badges = `${r.yakuman ? ' 🀄役満' : ''}${r.sanbaiman ? ' 🔥三倍満' : ''}${r.yakitori ? ' 🐔焼鳥' : ''}`;
+        const rateStr = formatRateVal(r.point);
+        lines.push(`${medals[r.rank - 1] || r.rank + '着'} ${r.name} ${formatPt(r.point)}pt (${r.score.toLocaleString()}点)${rateStr ? ' [' + rateStr + ']' : ''}${badges}`);
+      });
+      if (m.memo) lines.push(`💬 ${m.memo}`);
+      return lines.join('\n');
+    }
+
+    document.getElementById('btn-copy-line-summary').addEventListener('click', () => {
+      if (lastAggList.length === 0) {
+        showToast('コピーできる成績データがありません', 'error');
+        return;
+      }
+      const medals = ['🥇', '🥈', '🥉'];
+      const lines = [`🀄 雀録 成績まとめ【${getCurrentPeriodLabel()} / ${lastFilteredMatches.length}戦】`];
+      lastAggList.forEach((p, idx) => {
+        const rateStr = formatRateVal(p.totalPt);
+        lines.push(`${medals[idx] || (idx + 1) + '位'} ${p.name} ${formatPt(p.totalPt)}pt${rateStr ? ' (' + rateStr + ')' : ''} [平均${(p.sumRank / p.games).toFixed(2)}位]`);
+      });
+      if (copyTextToClipboard(lines.join('\n'))) {
+        showToast('LINE用まとめテキストをコピーしました');
+      } else {
+        showToast('コピーに失敗しました', 'error');
+      }
+    });
+
+    document.getElementById('btn-generate-card').addEventListener('click', () => {
+      if (lastAggList.length === 0) {
+        showToast('画像を作成するデータがありません', 'error');
+        return;
+      }
+      const w = 900;
+      const rowH = 88;
+      const h = Math.max(520, 230 + lastAggList.length * rowH + 60);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, '#071410');
+      bg.addColorStop(1, '#102920');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(24, 24, w - 48, h - 48);
+
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 26px "Noto Sans JP", sans-serif';
+      ctx.fillText('🀄 雀録 MAHJONG RESULT', 56, 82);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 40px "Noto Sans JP", sans-serif';
+      ctx.fillText(`${getCurrentPeriodLabel()} ランキング`, 56, 138);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '22px "Noto Sans JP", sans-serif';
+      ctx.fillText(`集計: ${lastFilteredMatches.length}戦 / ${statsFilter === 'all' ? '全形式' : statsFilter}`, 56, 178);
+
+      const rankColors = ['#fbbf24', '#cbd5e1', '#d97706', '#94a3b8'];
+      lastAggList.forEach((p, idx) => {
+        const y = 215 + idx * rowH;
+        ctx.fillStyle = 'rgba(11, 20, 18, 0.85)';
+        ctx.fillRect(52, y, w - 104, 72);
+        ctx.strokeStyle = idx === 0 ? 'rgba(251, 191, 36, 0.6)' : 'rgba(30, 51, 45, 0.9)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(52, y, w - 104, 72);
+
+        ctx.fillStyle = rankColors[idx] || '#94a3b8';
+        ctx.font = 'bold 30px "Inter", sans-serif';
+        ctx.fillText(`#${idx + 1}`, 76, y + 46);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 28px "Noto Sans JP", sans-serif';
+        ctx.fillText(p.name, 150, y + 46);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '20px "Inter", sans-serif';
+        ctx.fillText(`${p.games}戦 / 平均${(p.sumRank / p.games).toFixed(2)}位`, 440, y + 45);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = p.totalPt > 0 ? '#34d399' : (p.totalPt < 0 ? '#fb7185' : '#cbd5e1');
+        ctx.font = 'bold 32px "Inter", sans-serif';
+        const rateStr = formatRateVal(p.totalPt);
+        ctx.fillText(`${formatPt(p.totalPt)}pt`, w - 74, rateStr ? y + 36 : y + 47);
+        if (rateStr) {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '18px "Inter", sans-serif';
+          ctx.fillText(rateStr, w - 74, y + 60);
+        }
+        ctx.textAlign = 'left';
+      });
+
+      currentResultCardDataUrl = canvas.toDataURL('image/png');
+      document.getElementById('result-card-preview').src = currentResultCardDataUrl;
+      const modal = document.getElementById('result-card-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    });
+
+    const closeResultCardModal = () => {
+      const modal = document.getElementById('result-card-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+    document.getElementById('result-card-close').addEventListener('click', closeResultCardModal);
+    document.getElementById('result-card-cancel').addEventListener('click', closeResultCardModal);
+    document.getElementById('result-card-download').addEventListener('click', () => {
+      if (!currentResultCardDataUrl) return;
+      const a = document.createElement('a');
+      a.href = currentResultCardDataUrl;
+      a.download = `mahjong_result_${new Date().toISOString().slice(0, 10)}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('結果画像を保存しました');
+    });
+
+    // =========================================================================
+    // 3. 対局履歴タブ
+    // =========================================================================
+    document.getElementById('history-filter-month').addEventListener('change', (e) => {
+      historyMonthFilter = e.target.value;
+      renderHistory();
+    });
+    document.getElementById('history-filter-player').addEventListener('change', (e) => {
+      historyPlayerFilter = e.target.value;
+      renderHistory();
+    });
+    document.getElementById('btn-history-bighand').addEventListener('click', (e) => {
+      historyBigHandOnly = !historyBigHandOnly;
+      e.currentTarget.className = historyBigHandOnly
+        ? 'h-8 px-2.5 rounded-lg text-[11px] font-semibold border border-amber-500/70 bg-amber-950/70 text-amber-200 active:scale-95 transition-all'
+        : 'h-8 px-2.5 rounded-lg text-[11px] font-semibold border border-emerald-900/70 bg-[#0b1412] text-slate-300 active:scale-95 transition-all';
+      renderHistory();
+    });
+    document.getElementById('btn-history-compact').addEventListener('click', (e) => {
+      historyCompactMode = !historyCompactMode;
+      e.currentTarget.className = historyCompactMode
+        ? 'h-8 px-2.5 rounded-lg text-[11px] font-semibold border border-emerald-500/70 bg-emerald-950/70 text-emerald-200 active:scale-95 transition-all'
+        : 'h-8 px-2.5 rounded-lg text-[11px] font-semibold border border-emerald-900/70 bg-[#0b1412] text-slate-300 active:scale-95 transition-all';
+      renderHistory();
+    });
+
+    function renderHistory() {
+      const mSel = document.getElementById('history-filter-month');
+      const pSel = document.getElementById('history-filter-player');
+      const months = [...new Set(state.matches.map(m => (m.date || '').slice(0, 7)).filter(Boolean))].sort().reverse();
+      const playersInHistory = [...new Set(state.matches.flatMap(m => m.results.map(r => r.name)))];
+
+      mSel.innerHTML = `<option value="all">すべての月</option>` + months.map(ym => `<option value="${ym}">${ym}</option>`).join('');
+      if (!months.includes(historyMonthFilter)) historyMonthFilter = 'all';
+      mSel.value = historyMonthFilter;
+
+      pSel.innerHTML = `<option value="all">すべてのプレイヤー</option>` + playersInHistory.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+      if (!playersInHistory.includes(historyPlayerFilter)) historyPlayerFilter = 'all';
+      pSel.value = historyPlayerFilter;
+
+      const filtered = [...state.matches].map((m, i) => ({ m, no: i + 1 })).reverse().filter(({ m }) => {
+        if (historyMonthFilter !== 'all' && !(m.date || '').startsWith(historyMonthFilter)) return false;
+        if (historyPlayerFilter !== 'all' && !m.results.some(r => r.name === historyPlayerFilter)) return false;
+        if (historyBigHandOnly && !m.results.some(r => r.yakuman || r.sanbaiman)) return false;
+        return true;
+      });
+
+      document.getElementById('history-filter-count').textContent = `${filtered.length}件`;
+      const container = document.getElementById('history-list');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="card-surface rounded-2xl p-8 text-center text-slate-400 text-sm">該当する対局履歴はありません</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(({ m, no }) => {
+        const pc = m.playerCount || m.results.length;
+        if (historyCompactMode) {
+          return `
+            <div class="card-surface rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 text-xs min-w-0">
+                  <span class="font-bold text-emerald-400">#${no}</span>
+                  <span class="font-mono text-slate-300">${m.date}</span>
+                  <span class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded">${m.format}</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-copy-match="${m.id}" class="btn-history-copy text-xs text-emerald-300 px-2 py-1 rounded bg-emerald-950/60 active:scale-95">📋</button>
+                  <button type="button" data-edit-match="${m.id}" class="btn-history-edit text-xs text-sky-300 px-2 py-1 rounded bg-sky-950/60 active:scale-95">編集</button>
+                  <button type="button" data-del-match="${m.id}" class="btn-history-del text-xs text-rose-400 px-2 py-1 rounded bg-rose-950/50 active:scale-95">削除</button>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${m.results.map(r => {
+                  const ptCls = r.point > 0 ? 'text-emerald-400' : (r.point < 0 ? 'text-rose-400' : 'text-slate-300');
+                  return `<span class="text-[11px] bg-[#0b1412] border border-emerald-950 px-2 py-0.5 rounded font-mono">${r.rank}着 <span class="font-sans text-slate-200">${escapeHtml(r.name)}</span> <span class="font-bold ${ptCls}">${formatPt(r.point)}</span></span>`;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="card-surface rounded-2xl p-3.5 sm:p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-900/40 pb-2.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800/50">#${no}</span>
+                <span class="text-xs text-slate-300 font-mono">${m.date}</span>
+                <span class="text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded">${m.format}</span>
+                ${pc === 3 ? `<span class="text-[11px] bg-purple-950/80 text-purple-300 px-2 py-0.5 rounded border border-purple-800/50">3人戦</span>` : ''}
+                ${m.hands > 0 ? `<span class="text-[11px] text-slate-400">${m.hands}局</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-copy-match="${m.id}" class="btn-history-copy text-xs text-emerald-300 hover:text-emerald-200 px-2.5 py-1 rounded-lg bg-emerald-950/60 active:scale-95 transition-all">📋</button>
+                <button type="button" data-edit-match="${m.id}" class="btn-history-edit text-xs text-sky-300 hover:text-sky-200 px-2.5 py-1 rounded-lg bg-sky-950/60 active:scale-95 transition-all">編集</button>
+                <button type="button" data-del-match="${m.id}" class="btn-history-del text-xs text-rose-400 hover:text-rose-300 px-2.5 py-1 rounded-lg bg-rose-950/50 active:scale-95 transition-all">削除</button>
+              </div>
+            </div>
+            ${m.memo ? `<div class="text-xs text-emerald-200/90 bg-emerald-950/40 border border-emerald-900/50 rounded-lg px-2.5 py-1.5">💬 ${escapeHtml(m.memo)}</div>` : ''}
+            <div class="grid grid-cols-2 ${pc === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-4'} gap-2">
+              ${m.results.map(r => {
+                const ptCls = r.point > 0 ? 'text-emerald-400' : (r.point < 0 ? 'text-rose-400' : 'text-slate-300');
+                const rankCls = r.rank === 1 ? 'text-amber-400' : (r.rank === pc ? 'text-rose-400' : 'text-slate-400');
+                const badges = [
+                  r.yakuman ? '<span class="text-[10px] px-1 rounded bg-rose-950 text-rose-200">🀄役満</span>' : '',
+                  r.sanbaiman ? '<span class="text-[10px] px-1 rounded bg-orange-950 text-orange-200">🔥三倍満</span>' : '',
+                  r.yakitori ? '<span class="text-[10px] px-1 rounded bg-amber-950 text-amber-200">🐔焼鳥</span>' : '',
+                  r.score < 0 ? '<span class="text-[10px] px-1 rounded bg-rose-950 text-rose-300">💥トビ</span>' : ''
+                ].filter(Boolean).join(' ');
+                return `
+                  <div class="bg-[#0b1412] rounded-xl p-2.5 border border-emerald-950">
+                    <div class="flex items-center justify-between text-[11px]">
+                      <span class="font-bold ${rankCls}">${r.rank}着</span>
+                      <span class="text-slate-500 font-mono">${r.score.toLocaleString()}</span>
+                    </div>
+                    <div class="text-xs font-semibold text-slate-200 truncate mt-1">${escapeHtml(r.name)}</div>
+                    <div class="text-sm font-mono font-bold mt-0.5 ${ptCls}">${formatPt(r.point)}</div>
+                    ${badges ? `<div class="flex flex-wrap gap-1 mt-1">${badges}</div>` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.btn-history-copy').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const m = state.matches.find(x => x.id === btn.dataset.copyMatch);
+          if (m && copyTextToClipboard(buildMatchLineText(m))) {
+            showToast('LINE用テキストをコピーしました');
+          }
+        });
+      });
+      document.querySelectorAll('.btn-history-edit').forEach(btn => {
+        btn.addEventListener('click', () => startEditMatch(btn.dataset.editMatch));
+      });
+      document.querySelectorAll('.btn-history-del').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.delMatch;
+          showConfirm('対局の削除', 'この対局データを履歴から削除しますか？', () => {
+            state.matches = state.matches.filter(m => m.id !== id);
+            saveState();
+            updateHeader();
+            renderHistory();
+            showToast('対局データを削除しました');
+          });
+        });
+      });
+    }
+
+    document.getElementById('btn-clear-all').addEventListener('click', () => {
+      showConfirm('全データの削除', 'すべての対局履歴を削除します。この操作は取り消せません。よろしいですか？', () => {
+        state.matches = [];
+        saveState();
+        updateHeader();
+        renderHistory();
+        showToast('すべての対局データを削除しました');
+      });
+    });
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `mahjong_data_${new Date().toISOString().slice(0, 10)}.json`);
+      showToast('JSONファイルを出力しました');
+    });
+
+    document.getElementById('btn-import-json').addEventListener('click', () => {
+      document.getElementById('input-import-json').click();
+    });
+
+    let pendingImportData = null;
+
+    function getMatchFingerprint(m) {
+      const members = (m.results || [])
+        .map(r => `${r.name}:${r.score}`)
+        .sort()
+        .join('|');
+      return `${m.date || ''}_${m.format || ''}_${members}`;
+    }
+
+    function analyzeJsonMerge(parsed) {
+      const existingIds = new Set(state.matches.map(m => m.id));
+      const existingFingerprints = new Set(state.matches.map(getMatchFingerprint));
+      const newMatches = [];
+      let duplicateCount = 0;
+
+      parsed.matches.forEach(m => {
+        const fp = getMatchFingerprint(m);
+        if (existingIds.has(m.id) || existingFingerprints.has(fp)) {
+          duplicateCount++;
+        } else {
+          newMatches.push(m);
+          existingIds.add(m.id);
+          existingFingerprints.add(fp);
+        }
+      });
+
+      const incomingPlayers = new Set([
+        ...(parsed.players || []),
+        ...newMatches.flatMap(m => (m.results || []).map(r => r.name))
+      ]);
+      const newPlayers = [...incomingPlayers].filter(p => p && !state.players.includes(p));
+
+      return { newMatches, duplicateCount, newPlayers };
+    }
+
+    function openJsonImportModal(parsed) {
+      pendingImportData = parsed;
+      const { newMatches, duplicateCount, newPlayers } = analyzeJsonMerge(parsed);
+      const summary = document.getElementById('json-import-summary');
+      summary.innerHTML = `
+        <div class="flex justify-between"><span>ファイル内の対局数:</span><span class="font-mono font-bold text-slate-100">${parsed.matches.length}戦</span></div>
+        <div class="flex justify-between"><span>合体で新規追加される対局:</span><span class="font-mono font-bold text-emerald-400">+${newMatches.length}戦</span></div>
+        <div class="flex justify-between"><span>重複のためスキップ:</span><span class="font-mono text-slate-400">${duplicateCount}戦</span></div>
+        ${newPlayers.length > 0 ? `<div class="pt-1 border-t border-emerald-950 text-[11px] text-sky-300">新規プレイヤー追加: ${escapeHtml(newPlayers.join('、'))}</div>` : ''}
+      `;
+      const modal = document.getElementById('json-import-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeJsonImportModal() {
+      pendingImportData = null;
+      const modal = document.getElementById('json-import-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('json-import-cancel').addEventListener('click', closeJsonImportModal);
+    document.getElementById('json-import-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'json-import-modal') closeJsonImportModal();
+    });
+
+    document.getElementById('json-import-merge').addEventListener('click', () => {
+      if (!pendingImportData) return;
+      const { newMatches, duplicateCount, newPlayers } = analyzeJsonMerge(pendingImportData);
+      if (newPlayers.length > 0) {
+        state.players.push(...newPlayers);
+      }
+      if (newMatches.length > 0) {
+        state.matches = [...state.matches, ...newMatches].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      }
+      saveState();
+      updateHeader();
+      renderPlayerInputs();
+      updateInputPreview();
+      renderHistory();
+      closeJsonImportModal();
+      showToast(`JSONを合体しました（+${newMatches.length}戦追加 / 重複${duplicateCount}戦）`);
+    });
+
+    document.getElementById('json-import-overwrite').addEventListener('click', () => {
+      if (!pendingImportData) return;
+      const parsed = pendingImportData;
+      state = parsed;
+      if (!state.rule.playerCount) state.rule.playerCount = 4;
+      if (state.rule.rate === undefined) state.rule.rate = 0;
+      if (!state.rule.rateUnit) state.rule.rateUnit = 'P';
+      saveState();
+      updateHeader();
+      renderPlayerInputs();
+      updateInputPreview();
+      renderHistory();
+      closeJsonImportModal();
+      showToast(`JSONデータで上書きしました（${state.matches.length}戦）`);
+    });
+
+    document.getElementById('input-import-json').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || !parsed.rule || !Array.isArray(parsed.players) || !Array.isArray(parsed.matches)) {
+            showToast('不正なJSONファイル形式です', 'error');
+            return;
+          }
+          openJsonImportModal(parsed);
+        } catch (err) {
+          showToast('JSONの解析に失敗しました', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      const rows = [['対局ID', '日付', '形式', '人数', '局数', '順位', 'プレイヤー', '素点', '素点収支', 'ウマ/オカ', '最終pt', '和了', '放銃', 'リーチ', '焼鳥', '三倍満', '役満', 'メモ']];
+      state.matches.forEach(m => {
+        m.results.forEach(r => {
+          rows.push([
+            m.id, m.date, m.format, m.playerCount || m.results.length, m.hands || 0,
+            r.rank, r.name, r.score, r.rawDiff, r.umaOka, r.point,
+            r.wins || 0, r.deals || 0, r.riichi || 0,
+            r.yakitori ? 1 : 0, r.sanbaiman ? 1 : 0, r.yakuman ? 1 : 0, m.memo || ''
+          ]);
+        });
+      });
+      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `mahjong_results_${new Date().toISOString().slice(0, 10)}.csv`);
+      showToast('CSVファイルを出力しました');
+    });
+
+    // =========================================================================
+    // 4. ルール設定タブ（プリセット・カスタム設定・プレイヤー管理）
+    // =========================================================================
+    function renderRulesTab() {
+      const presetContainer = document.getElementById('preset-buttons');
+      presetContainer.innerHTML = PRESETS.map(p => `
+        <button type="button" data-preset="${p.id}"
+          class="preset-btn text-left p-3 rounded-xl border border-emerald-900/60 bg-[#0c1614] hover:border-emerald-500/70 hover:bg-emerald-950/40 active:scale-[0.99] transition-all">
+          <div class="text-xs sm:text-sm font-semibold text-slate-100">${escapeHtml(p.name)}</div>
+          <div class="text-[11px] text-slate-400 mt-1">形式: ${p.defaultFormat} / 同点: ${p.tieBreaker === 'seat' ? '上家取り' : '分け'}</div>
+        </button>
+      `).join('');
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS.find(x => x.id === btn.dataset.preset);
+          if (!p) return;
+          state.rule = {
+            ...state.rule,
+            playerCount: p.playerCount,
+            startScore: p.startScore,
+            returnScore: p.returnScore,
+            uma: [...p.uma],
+            defaultFormat: p.defaultFormat,
+            tieBreaker: p.tieBreaker
+          };
+          currentFormat = p.defaultFormat;
+          saveState();
+          fillRuleForm();
+          updateHeader();
+          renderFormatToggle();
+          renderPlayerInputs();
+          updateInputPreview();
+          showToast('プリセットを適用しました');
+        });
+      });
+
+      fillRuleForm();
+      renderPlayerManageList();
+    }
+
+    function updateUma4Visibility(pc) {
+      const wrap = document.getElementById('rule-uma-3-wrap');
+      if (wrap) wrap.classList.toggle('opacity-30', pc === 3);
+    }
+
+    function fillRuleForm() {
+      const r = state.rule;
+      const pc = r.playerCount || 4;
+      document.getElementById('rule-player-count').value = String(pc);
+      document.getElementById('rule-start-score').value = r.startScore;
+      document.getElementById('rule-return-score').value = r.returnScore;
+      document.getElementById('rule-default-format').value = r.defaultFormat;
+      document.getElementById('rule-tie-breaker').value = r.tieBreaker;
+      document.getElementById('rule-rate').value = r.rate || 0;
+      document.getElementById('rule-rate-unit').value = r.rateUnit || 'P';
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`rule-uma-${i}`).value = r.uma[i] ?? 0;
+      }
+      updateUma4Visibility(pc);
+      document.getElementById('oka-calc-info').textContent =
+        `現在のオカ設定: +${getOka(r)}pt（1着に自動加算されます）`;
+    }
+
+    document.getElementById('rule-player-count').addEventListener('change', (e) => {
+      updateUma4Visibility(parseInt(e.target.value, 10) || 4);
+    });
+
+    document.getElementById('btn-save-rule').addEventListener('click', () => {
+      const playerCount = parseInt(document.getElementById('rule-player-count').value, 10) || 4;
+      const startScore = parseInt(document.getElementById('rule-start-score').value, 10) || (playerCount === 3 ? 35000 : 26000);
+      const returnScore = parseInt(document.getElementById('rule-return-score').value, 10) || (playerCount === 3 ? 40000 : 28000);
+      const uma = [0, 1, 2, 3].map(i => parseInt(document.getElementById(`rule-uma-${i}`).value, 10) || 0);
+      const defaultFormat = document.getElementById('rule-default-format').value;
+      const tieBreaker = document.getElementById('rule-tie-breaker').value;
+      const rate = Math.max(0, parseInt(document.getElementById('rule-rate').value, 10) || 0);
+      const rateUnit = document.getElementById('rule-rate-unit').value.trim() || 'P';
+
+      state.rule = { playerCount, startScore, returnScore, uma, defaultFormat, tieBreaker, rate, rateUnit };
+      currentFormat = defaultFormat;
+      saveState();
+      fillRuleForm();
+      updateHeader();
+      renderFormatToggle();
+      renderPlayerInputs();
+      updateInputPreview();
+      showToast('ルール設定を保存しました');
+    });
+
+    let renameTargetIndex = null;
+
+    function openRenameModal(idx) {
+      const oldName = state.players[idx];
+      if (!oldName) return;
+      renameTargetIndex = idx;
+      document.getElementById('rename-old-label').textContent = `「${oldName}」の登録名を変更します。`;
+      const input = document.getElementById('rename-input');
+      input.value = oldName;
+      const modal = document.getElementById('rename-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => {
+        input.focus();
+        input.select();
+      }, 40);
+    }
+
+    function closeRenameModal() {
+      renameTargetIndex = null;
+      const modal = document.getElementById('rename-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function executeRenamePlayer() {
+      if (renameTargetIndex === null) return;
+      const oldName = state.players[renameTargetIndex];
+      const newName = document.getElementById('rename-input').value.trim();
+      if (!newName) {
+        showToast('新しい名前を入力してください', 'error');
+        return;
+      }
+      if (newName === oldName) {
+        closeRenameModal();
+        return;
+      }
+      if (state.players.includes(newName)) {
+        showToast('同じ名前のプレイヤーが既に登録されています', 'error');
+        return;
+      }
+
+      state.players[renameTargetIndex] = newName;
+      let updatedMatches = 0;
+      state.matches.forEach(m => {
+        let hit = false;
+        (m.results || []).forEach(r => {
+          if (r.name === oldName) {
+            r.name = newName;
+            hit = true;
+          }
+        });
+        if (hit) updatedMatches++;
+      });
+
+      if (selectedDetailPlayer === oldName) selectedDetailPlayer = newName;
+      if (historyPlayerFilter === oldName) historyPlayerFilter = newName;
+
+      saveState();
+      renderPlayerManageList();
+      renderPlayerInputs();
+      updateInputPreview();
+      closeRenameModal();
+      showToast(`「${oldName}」→「${newName}」に変更（履歴${updatedMatches}戦を更新）`);
+    }
+
+    document.getElementById('rename-cancel').addEventListener('click', closeRenameModal);
+    document.getElementById('rename-ok').addEventListener('click', executeRenamePlayer);
+    document.getElementById('rename-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'rename-modal') closeRenameModal();
+    });
+    document.getElementById('rename-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        executeRenamePlayer();
+      }
+    });
+
+    function renderPlayerManageList() {
+      const list = document.getElementById('player-manage-list');
+      list.innerHTML = state.players.map((p, idx) => `
+        <div class="flex items-center justify-between gap-2 bg-[#0c1614] border border-emerald-900/50 rounded-xl px-3 py-2">
+          <span class="text-sm text-slate-200 font-medium truncate">${escapeHtml(p)}</span>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-rename-idx="${idx}" class="btn-rename-player text-xs text-sky-300 hover:text-sky-200 px-2.5 py-1 rounded hover:bg-sky-950/60 active:scale-95 transition-all">名前変更</button>
+            <button type="button" data-remove-idx="${idx}" class="btn-remove-player text-xs text-rose-400 hover:text-rose-300 px-2.5 py-1 rounded hover:bg-rose-950/50 active:scale-95 transition-all">削除</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.btn-rename-player').forEach(btn => {
+        btn.addEventListener('click', () => openRenameModal(Number(btn.dataset.renameIdx)));
+      });
+
+      document.querySelectorAll('.btn-remove-player').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.removeIdx);
+          if (state.players.length <= 3) {
+            showToast('プレイヤーは最低3名必要です', 'error');
+            return;
+          }
+          const removed = state.players[idx];
+          state.players.splice(idx, 1);
+          saveState();
+          renderPlayerManageList();
+          renderPlayerInputs();
+          showToast(`「${removed}」を削除しました`);
+        });
+      });
+    }
+
+    document.getElementById('btn-add-player').addEventListener('click', () => {
+      const input = document.getElementById('new-player-name');
+      const name = input.value.trim();
+      if (!name) return;
+      if (state.players.includes(name)) {
+        showToast('同じ名前のプレイヤーが既に登録されています', 'error');
+        return;
+      }
+      state.players.push(name);
+      input.value = '';
+      saveState();
+      renderPlayerManageList();
+      renderPlayerInputs();
+      showToast(`「${name}」を追加しました`);
+    });
+
+    // =========================================================================
+    // 5. 実戦アシストツール（オーラス逆転チェッカー & 点数早見表）
+    // =========================================================================
+    const KO_RON_TABLE = [
+      { pts: 1000, label: '30符1翻 (1,000)' },
+      { pts: 1300, label: '40符1翻 (1,300)' },
+      { pts: 1600, label: '25符2翻 (1,600)' },
+      { pts: 2000, label: '30符2翻 (2,000)' },
+      { pts: 2600, label: '40符2翻 (2,600)' },
+      { pts: 3200, label: '25符3翻 (3,200)' },
+      { pts: 3900, label: '30符3翻 (3,900)' },
+      { pts: 5200, label: '40符3翻 (5,200)' },
+      { pts: 6400, label: '25符4翻 (6,400)' },
+      { pts: 7700, label: '30符4翻 (7,700)' },
+      { pts: 8000, label: '満貫 (8,000)' },
+      { pts: 12000, label: '跳満 (12,000)' },
+      { pts: 16000, label: '倍満 (16,000)' },
+      { pts: 24000, label: '三倍満 (24,000)' },
+      { pts: 32000, label: '役満 (32,000)' },
+      { pts: 64000, label: 'W役満 (64,000)' }
+    ];
+
+    const OYA_RON_TABLE = [
+      { pts: 1500, label: '30符1翻 (1,500)' },
+      { pts: 2000, label: '40符1翻 (2,000)' },
+      { pts: 2400, label: '25符2翻 (2,400)' },
+      { pts: 2900, label: '30符2翻 (2,900)' },
+      { pts: 3900, label: '40符2翻 (3,900)' },
+      { pts: 4800, label: '25符3翻 (4,800)' },
+      { pts: 5800, label: '30符3翻 (5,800)' },
+      { pts: 7700, label: '40符3翻 (7,700)' },
+      { pts: 9600, label: '25符4翻 (9,600)' },
+      { pts: 11600, label: '30符4翻 (11,600)' },
+      { pts: 12000, label: '満貫 (12,000)' },
+      { pts: 18000, label: '跳満 (18,000)' },
+      { pts: 24000, label: '倍満 (24,000)' },
+      { pts: 36000, label: '三倍満 (36,000)' },
+      { pts: 48000, label: '役満 (48,000)' },
+      { pts: 96000, label: 'W役満 (96,000)' }
+    ];
+
+    const KO_TSUMO_TABLE = [
+      { ko: 300, oya: 500, label: '30符1翻 (300/500)' },
+      { ko: 400, oya: 700, label: '20符2翻 (400/700)' },
+      { ko: 500, oya: 1000, label: '30符2翻 (500/1000)' },
+      { ko: 700, oya: 1300, label: '20符3翻 (700/1300)' },
+      { ko: 800, oya: 1600, label: '25符3翻 (800/1600)' },
+      { ko: 1000, oya: 2000, label: '30符3翻 (1000/2000)' },
+      { ko: 1300, oya: 2600, label: '40符3翻 (1300/2600)' },
+      { ko: 1600, oya: 3200, label: '25符4翻 (1600/3200)' },
+      { ko: 2000, oya: 4000, label: '満貫 (2000/4000)' },
+      { ko: 3000, oya: 6000, label: '跳満 (3000/6000)' },
+      { ko: 4000, oya: 8000, label: '倍満 (4000/8000)' },
+      { ko: 6000, oya: 12000, label: '三倍満 (6000/12000)' },
+      { ko: 8000, oya: 16000, label: '役満 (8000/16000)' },
+      { ko: 16000, oya: 32000, label: 'W役満 (16000/32000)' }
+    ];
+
+    const OYA_TSUMO_TABLE = [
+      { all: 500, label: '30符1翻 (500オール)' },
+      { all: 700, label: '20符2翻 (700オール)' },
+      { all: 1000, label: '30符2翻 (1000オール)' },
+      { all: 1300, label: '20符3翻 (1300オール)' },
+      { all: 1600, label: '25符3翻 (1600オール)' },
+      { all: 2000, label: '30符3翻 (2000オール)' },
+      { all: 2600, label: '40符3翻 (2600オール)' },
+      { all: 3200, label: '25符4翻 (3200オール)' },
+      { all: 4000, label: '満貫 (4000オール)' },
+      { all: 6000, label: '跳満 (6000オール)' },
+      { all: 8000, label: '倍満 (8000オール)' },
+      { all: 12000, label: '三倍満 (12000オール)' },
+      { all: 16000, label: '役満 (16000オール)' },
+      { all: 32000, label: 'W役満 (32000オール)' }
+    ];
+
+    function openToolsModal() {
+      closeCustomKeypad();
+      const modal = document.getElementById('tools-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderComebackChecker();
+      renderScoreTable();
+    }
+
+    function closeToolsModal() {
+      const modal = document.getElementById('tools-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('btn-open-tools').addEventListener('click', openToolsModal);
+    document.getElementById('btn-close-tools').addEventListener('click', closeToolsModal);
+    document.getElementById('tools-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'tools-modal') closeToolsModal();
+    });
+
+    document.querySelectorAll('.tool-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.toolTab;
+        document.querySelectorAll('.tool-tab-btn').forEach(b => {
+          b.className = b.dataset.toolTab === target
+            ? 'tool-tab-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-emerald-800 text-white transition-all'
+            : 'tool-tab-btn flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-slate-200 transition-all';
+        });
+        document.getElementById('tool-panel-comeback').classList.toggle('hidden', target !== 'comeback');
+        document.getElementById('tool-panel-scoretable').classList.toggle('hidden', target !== 'scoretable');
+      });
+    });
+
+    document.querySelectorAll('.cb-self-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        cbSelfRole = btn.dataset.cbSelf;
+        if (cbSelfRole === 'oya') cbTargetRole = 'ko';
+        updateComebackButtons();
+        renderComebackChecker();
+      });
+    });
+
+    document.querySelectorAll('.cb-target-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (cbSelfRole === 'oya') return;
+        cbTargetRole = btn.dataset.cbTarget;
+        updateComebackButtons();
+        renderComebackChecker();
+      });
+    });
+
+    function updateComebackButtons() {
+      document.querySelectorAll('.cb-self-btn').forEach(b => {
+        b.className = b.dataset.cbSelf === cbSelfRole
+          ? 'cb-self-btn py-1.5 rounded-lg text-xs font-bold bg-emerald-800 text-white'
+          : 'cb-self-btn py-1.5 rounded-lg text-xs font-bold text-slate-400';
+      });
+      document.querySelectorAll('.cb-target-btn').forEach(b => {
+        b.className = b.dataset.cbTarget === cbTargetRole
+          ? 'cb-target-btn py-1.5 rounded-lg text-xs font-bold bg-emerald-800 text-white'
+          : 'cb-target-btn py-1.5 rounded-lg text-xs font-bold text-slate-400';
+      });
+      document.getElementById('cb-target-wrap').classList.toggle('opacity-40', cbSelfRole === 'oya');
+    }
+
+    document.getElementById('cb-diff-input').addEventListener('input', renderComebackChecker);
+    document.getElementById('cb-diff-clear').addEventListener('click', () => {
+      document.getElementById('cb-diff-input').value = 0;
+      renderComebackChecker();
+    });
+    document.querySelectorAll('.cb-quick-diff').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const inp = document.getElementById('cb-diff-input');
+        const cur = parseInt(inp.value, 10) || 0;
+        const delta = parseInt(btn.dataset.add, 10) || 0;
+        inp.value = Math.max(0, cur + delta);
+        renderComebackChecker();
+      });
+    });
+    document.getElementById('cb-tie-toggle').addEventListener('click', (e) => {
+      cbTieOk = !cbTieOk;
+      e.currentTarget.textContent = cbTieOk ? '同点なら逆転OK（上家）' : '同点では逆転不可';
+      e.currentTarget.className = cbTieOk
+        ? 'text-[11px] px-2 py-0.5 rounded-md border border-amber-500/70 bg-amber-950/70 text-amber-200 font-medium shrink-0'
+        : 'text-[11px] px-2 py-0.5 rounded-md border border-emerald-800/70 bg-emerald-950/70 text-emerald-300 font-medium shrink-0';
+      renderComebackChecker();
+    });
+
+    document.getElementById('cb-honba-minus').addEventListener('click', () => {
+      cbHonba = Math.max(0, cbHonba - 1);
+      document.getElementById('cb-honba-val').textContent = cbHonba;
+      renderComebackChecker();
+    });
+    document.getElementById('cb-honba-plus').addEventListener('click', () => {
+      cbHonba = Math.min(10, cbHonba + 1);
+      document.getElementById('cb-honba-val').textContent = cbHonba;
+      renderComebackChecker();
+    });
+    document.getElementById('cb-kyotaku-minus').addEventListener('click', () => {
+      cbKyotaku = Math.max(0, cbKyotaku - 1);
+      document.getElementById('cb-kyotaku-val').textContent = cbKyotaku;
+      renderComebackChecker();
+    });
+    document.getElementById('cb-kyotaku-plus').addEventListener('click', () => {
+      cbKyotaku = Math.min(10, cbKyotaku + 1);
+      document.getElementById('cb-kyotaku-val').textContent = cbKyotaku;
+      renderComebackChecker();
+    });
+
+    function renderComebackChecker() {
+      const diff = Math.max(0, parseInt(document.getElementById('cb-diff-input').value, 10) || 0);
+      const need = diff + (cbTieOk ? 0 : 100);
+      const kPts = cbKyotaku * 1000;
+      const hRon = cbHonba * 300;
+      const hEach = cbHonba * 100;
+      const ronTable = cbSelfRole === 'oya' ? OYA_RON_TABLE : KO_RON_TABLE;
+
+      const ronFound = ronTable.find(x => (x.pts + hRon + kPts) >= need);
+      const directFound = ronTable.find(x => (2 * (x.pts + hRon) + kPts) >= need);
+      let tsumoFound = null;
+      if (cbSelfRole === 'oya') {
+        tsumoFound = OYA_TSUMO_TABLE.find(x => (4 * (x.all + hEach) + kPts) >= need);
+      } else {
+        tsumoFound = KO_TSUMO_TABLE.find(x => {
+          const myGain = (x.oya + 2 * x.ko) + 3 * hEach + kPts;
+          const targetLoss = (cbTargetRole === 'oya' ? x.oya : x.ko) + hEach;
+          return (myGain + targetLoss) >= need;
+        });
+      }
+
+      let ryukyokuHint = '';
+      if (diff === 0 && cbTieOk) {
+        ryukyokuHint = 'すでに逆転条件を満たしています';
+      } else if (need <= 1500) {
+        ryukyokuHint = '💡 流局（自分テンパイ・相手ノーテン）でも逆転OK！';
+      } else if (need <= 2000) {
+        ryukyokuHint = '💡 流局（2人テンパイ以上・相手ノーテン）で逆転OK！';
+      } else if (need <= 3000) {
+        ryukyokuHint = '💡 流局（1人テンパイ or 3人テンパイで相手ノーテン）なら逆転OK！';
+      } else if (need <= 4000) {
+        ryukyokuHint = '💡 流局（自分1人テンパイのみ）で逆転可能（+4,000差）';
+      }
+
+      const cards = [
+        {
+          title: '🀄 ツモ和了',
+          sub: cbSelfRole === 'oya' ? '親ツモ（相手は子）' : `子ツモ（相手は${cbTargetRole === 'oya' ? '親' : '子'}）`,
+          val: tsumoFound ? tsumoFound.label : 'W役満でも届かず',
+          ok: !!tsumoFound,
+          accent: 'border-emerald-700/60 bg-emerald-950/35 text-emerald-300'
+        },
+        {
+          title: '🎯 相手から直撃',
+          sub: '対象ライバルからのロン',
+          val: directFound ? directFound.label : 'W役満でも届かず',
+          ok: !!directFound,
+          accent: 'border-amber-600/60 bg-amber-950/35 text-amber-300'
+        },
+        {
+          title: '⚡ 他家から出アガリ',
+          sub: '脇からのロン和了',
+          val: ronFound ? ronFound.label : 'W役満でも届かず',
+          ok: !!ronFound,
+          accent: 'border-sky-600/60 bg-sky-950/35 text-sky-300'
+        }
+      ];
+
+      document.getElementById('cb-results').innerHTML = cards.map(c => `
+        <div class="rounded-xl p-3 border ${c.ok ? c.accent : 'border-rose-900/60 bg-rose-950/30 text-rose-300'} flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold text-slate-100">${c.title}</div>
+            <div class="text-[10px] text-slate-400">${c.sub}</div>
+          </div>
+          <div class="text-right font-mono font-bold text-sm sm:text-base">${c.val}</div>
+        </div>
+      `).join('') + (ryukyokuHint ? `<div class="text-xs text-emerald-200 bg-emerald-950/50 border border-emerald-800/50 rounded-xl px-3 py-2">${ryukyokuHint}</div>` : '');
+    }
+
+    document.querySelectorAll('.st-role-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stRole = btn.dataset.stRole;
+        document.querySelectorAll('.st-role-btn').forEach(b => {
+          b.className = b.dataset.stRole === stRole
+            ? 'st-role-btn py-2 rounded-lg text-xs font-bold bg-emerald-800 text-white'
+            : 'st-role-btn py-2 rounded-lg text-xs font-bold text-slate-400';
+        });
+        renderScoreTable();
+      });
+    });
+
+    function ceil100(n) {
+      return Math.ceil(n / 100) * 100;
+    }
+
+    function calcCellScore(fu, han, isOya) {
+      if (fu === 25 && han === 1) return { ron: '-', tsumo: '-', mangan: false };
+      const base = fu * Math.pow(2, han + 2);
+      if (base >= 2000) {
+        return isOya
+          ? { ron: '12,000', tsumo: '4000全', mangan: true }
+          : { ron: '8,000', tsumo: '2000/4000', mangan: true };
+      }
+      const ron = fu === 20 ? '-' : ceil100(base * (isOya ? 6 : 4)).toLocaleString();
+      let tsumo = '-';
+      if (!(fu === 25 && han === 2) && !(fu === 20 && han === 1) && !(fu === 110 && han === 1)) {
+        tsumo = isOya ? `${ceil100(base * 2)}全` : `${ceil100(base)}/${ceil100(base * 2)}`;
+      }
+      return { ron, tsumo, mangan: false };
+    }
+
+    function renderScoreTable() {
+      const isOya = stRole === 'oya';
+      const manganCards = isOya
+        ? [
+            { name: '満貫', han: '5翻', ron: '12,000', tsumo: '4,000全' },
+            { name: '跳満', han: '6-7翻', ron: '18,000', tsumo: '6,000全' },
+            { name: '倍満', han: '8-10翻', ron: '24,000', tsumo: '8,000全' },
+            { name: '三倍満', han: '11-12翻', ron: '36,000', tsumo: '12,000全' },
+            { name: '役満', han: '13翻+', ron: '48,000', tsumo: '16,000全' }
+          ]
+        : [
+            { name: '満貫', han: '5翻', ron: '8,000', tsumo: '2000/4000' },
+            { name: '跳満', han: '6-7翻', ron: '12,000', tsumo: '3000/6000' },
+            { name: '倍満', han: '8-10翻', ron: '16,000', tsumo: '4000/8000' },
+            { name: '三倍満', han: '11-12翻', ron: '24,000', tsumo: '6000/12000' },
+            { name: '役満', han: '13翻+', ron: '32,000', tsumo: '8000/16000' }
+          ];
+
+      document.getElementById('st-mangan-grid').innerHTML = manganCards.map((m, idx) => `
+        <div class="bg-[#0b1412] rounded-xl p-2 border ${idx === 4 ? 'border-amber-500/60' : 'border-emerald-950'} text-center">
+          <div class="text-[11px] font-bold ${idx === 4 ? 'text-amber-300' : 'text-emerald-300'}">${m.name} <span class="text-[9px] text-slate-500 font-normal">${m.han}</span></div>
+          <div class="text-xs font-mono font-bold text-slate-100 mt-0.5">${m.ron}</div>
+          <div class="text-[10px] font-mono text-slate-400">${m.tsumo}</div>
+        </div>
+      `).join('');
+
+      const fus = [20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 110];
+      document.getElementById('st-tbody').innerHTML = fus.map(fu => {
+        const cols = [1, 2, 3, 4].map(han => {
+          const c = calcCellScore(fu, han, isOya);
+          return `
+            <td class="py-1.5 px-1 ${c.mangan ? 'bg-amber-950/25' : ''}">
+              <div class="font-bold ${c.mangan ? 'text-amber-300' : 'text-slate-100'}">${c.ron}</div>
+              <div class="text-[10px] text-slate-400">${c.tsumo}</div>
+            </td>
+          `;
+        }).join('');
+        return `
+          <tr>
+            <td class="py-1.5 px-2 text-left font-bold text-emerald-300 bg-[#0d1815]">${fu}符</td>
+            ${cols}
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // ホーム画面追加（アイコン・マニフェスト動的生成）
+    // =========================================================================
+    function setupPwaSupport() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 192;
+        canvas.height = 192;
+        const ctx = canvas.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 192, 192);
+        grad.addColorStop(0, '#166534');
+        grad.addColorStop(1, '#062c1e');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 192, 192);
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(14, 14, 164, 164);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 104px "Noto Sans JP", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('雀', 96, 102);
+
+        const iconDataUrl = canvas.toDataURL('image/png');
+        const appleIcon = document.getElementById('apple-touch-icon');
+        if (appleIcon) appleIcon.href = iconDataUrl;
+
+        const manifest = {
+          name: '雀録 - 麻雀成績集計アプリ',
+          short_name: '雀録',
+          start_url: location.href,
+          display: 'standalone',
+          background_color: '#0b1412',
+          theme_color: '#0b1412',
+          icons: [{ src: iconDataUrl, sizes: '192x192', type: 'image/png' }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestEl = document.getElementById('app-manifest');
+        if (manifestEl) manifestEl.href = URL.createObjectURL(blob);
+      } catch (e) {
+        console.warn('PWA setup skipped:', e);
+      }
+    }
+
+    // 初期化
+    window.addEventListener('DOMContentLoaded', () => {
+      updateHeader();
+      initInputTab();
+      setupPwaSupport();
+    });
+  </script>
+</body>
+</html>
